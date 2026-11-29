@@ -11,6 +11,10 @@
 # `ui-*` rows the desktop app writes when a setting changes — is left byte-identical, because the
 # app rewrites this file through a comment-preserving YAML AST and owns only the entry it edits.
 #
+# One profile row is deliberately not rendered here: the composer balance pill needs an `insert:`
+# row, which this installer does not write, and a bare row would be a silent no-op. Its package
+# and per-machine steps live in dsh/plugins/dsh-balance-pill/README.md; the row stays hand-written.
+#
 # Nothing machine-specific belongs in this file. The Ollama endpoint is loopback on both machines;
 # the model store path is a per-machine service setting, documented in the machine notes. The
 # context window the harness may assume is declared here, because the harness has no other way to
