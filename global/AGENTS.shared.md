@@ -52,13 +52,17 @@ inputs nobody could reproduce, so the numbers proved nothing about the questions
 - **Prefer a file over a chat message** when the protocol will be repeated: put the inputs and the predicted
   bands in the repository so a later session runs the identical thing.
 
-### Hand-offs: one labelled block of commands
+### Hand-offs: one coloured block of commands
 
-Binding, adopted 2026-11-13 from the generic export. When you ask a person to run a command, the block is
-the deliverable.
+Binding, adopted 2026-11-13 from the generic export; coloured 2026-11-29. When you ask a person to run a
+command, the block is the deliverable.
 
-- **One fenced block, labelled above it** with the shell it is for (`**You, run this in Git Bash:**`).
-- **The first line is a `cd`** to the exact folder, every time.
+- **One fenced block, labelled above it** — `**You, execute in Git Bash:**`, `**You, execute in
+  PowerShell:**` or `**You, execute in CMD:**` — and the fence carries that shell's language tag
+  (`bash`, `powershell`, `cmd`) so the block renders in the shell's colours.
+- **The first line is a `cd`** to the exact folder, every time, written for the shell it follows:
+  `cd "$VAR"` in Git Bash, `cd $env:VAR` in PowerShell, `cd /d %VAR%` in CMD — the environment
+  variable when one exists, the full path otherwise.
 - **Commands only inside the fence** — no prose and no `Check:` line. Put the expected output after the
   fence, separated by a blank line, or a paste sends prose to the shell.
 - **Literal paths and branch names**, no `<placeholders>`. The project root variable counts as literal when
