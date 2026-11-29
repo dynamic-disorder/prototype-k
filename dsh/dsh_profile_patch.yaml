@@ -22,6 +22,7 @@ localModels:
   - qwen3.8:27b
   - gemma4:12b
   - qwen3.5:9b
+  - bonsai-2:9b
 
 # The window stamped on every local model above. It is a bound, not the service setting: it must not
 # exceed the machine's OLLAMA_CONTEXT_LENGTH, or the harness sends a prompt the server truncates and
@@ -51,6 +52,25 @@ patches:
           api: openai-completions
           baseURL: http://127.0.0.1:11434/v1
           models: "{{localModels}}"
+        google:
+          apiKeyEnv: GEMINI_API_KEY
+          models:
+            - id: gemini-3.5-flash
+              name: Gemini 3.5 Flash
+            - id: gemini-3.1-pro
+              name: Gemini 3.1 Pro
+            - id: gemini-3.8-flash
+              name: Gemini 3.8 Flash
+            - id: gemini-3.5-flash-lite
+              name: Gemini 3.5 Flash Lite
+            - id: gemini-3.8-live
+              name: Gemini 3.8 Live
+            - id: gemini-3.5-transcribe
+              name: Gemini 3.5 Transcribe
+            - id: gemini-3-pro-image
+              name: Gemini 3 Pro Image
+            - id: gemini-3.1-flash-image
+              name: Gemini 3.1 Flash Image
 
   # The session default. On 2026-11-15 the owner made the local 27B the default and this template
   # mirrors it, so a fresh session starts on the machine at no per-turn cost. The trade is on
