@@ -69,15 +69,17 @@ window.__ModuleLoader__.load({
           load();
           var timer = window.setInterval(function () {
             if (!document.hidden) load();
-          }, 30000);
+          }, 180000);
           function onVisible() {
             if (!document.hidden) load();
           }
           document.addEventListener("visibilitychange", onVisible);
+          window.addEventListener("focus", onVisible);
           return function () {
             alive = false;
             window.clearInterval(timer);
             document.removeEventListener("visibilitychange", onVisible);
+            window.removeEventListener("focus", onVisible);
           };
         }, []);
 
@@ -91,7 +93,7 @@ window.__ModuleLoader__.load({
         var label = bonus ? main + " \u00b7 " + bonus + " bonus" : main;
         return react.createElement("span", {
           "data-composer-stat": "balance",
-          title: "Account balance. Refreshes every 30 seconds.",
+          title: "Account balance. Refreshes every 3 minutes and when the window regains focus.",
           style: {
             display: "inline-flex",
             alignItems: "center",

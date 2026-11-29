@@ -18,7 +18,7 @@ This mistake is cheap to make and silent: the first attempt on Windows wrote a b
 
 ## How it works
 
-- `lib/client.js` registers the dock entry and reads `account.getBalance` on mount, every 30 seconds while the tab is visible, and when the tab regains focus.
+- `lib/client.js` registers the dock entry and reads `account.getBalance` on mount, every three minutes while the tab is visible, and when the window regains focus.
 - `lib/index.js` is an empty host half; the plugin has no host behavior.
 - The read uses the same Host method and client metadata as Settings → Account, so the figures agree with that page.
 - Currencies are shown as returned and never converted or summed. Positive sub-cent amounts render as `<0.01`.
