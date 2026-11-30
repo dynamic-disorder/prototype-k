@@ -5,7 +5,7 @@ description: Convert Word documents (.docx, legacy .doc via LibreOffice) into se
 
 # docx-to-markdown-and-assets-extract
 
-Extraction is the whole deliverable. Full contract, requirement table, error playbook and tolerated losses: `references/full-contract.md`. Deep detail: `README.md`.
+Extraction is the whole deliverable. Full contract, requirement table, error playbook and tolerated losses: `references/full_contract.md`. Deep detail: `README.md`.
 
 New machine: the user follows `required_install-docx-to-markdown-and-assets-extract.txt`.
 

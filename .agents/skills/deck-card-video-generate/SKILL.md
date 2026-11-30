@@ -5,7 +5,7 @@ description: Record a narrated, captioned MP4 of a web app or a deck of cards - 
 
 # deck-card-video-generate
 
-A guard refuses a bad take before the expensive encode. Full step detail, expected outputs and error table: `references/full-contract.md`. Past failures: `references/pitfalls.md`. Card pages: `references/insert_cards.md`. Overview: `README.md`.
+A guard refuses a bad take before the expensive encode. Full step detail, expected outputs and error table: `references/full_contract.md`. Past failures: `references/pitfalls.md`. Card pages: `references/insert_cards.md`. Overview: `README.md`.
 
 ## Prerequisites (check once)
 

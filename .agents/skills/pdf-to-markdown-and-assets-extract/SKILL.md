@@ -5,7 +5,7 @@ description: Convert PDFs into page-marked Markdown, a metadata sidecar and extr
 
 # pdf-to-markdown-and-assets-extract
 
-Extraction is the whole deliverable. Never rebuild an index, decide an edition or run a citation gate here. Full contract, flags, error playbook and tolerated losses: `references/full-contract.md` (read the section you need, not the whole file). Deep detail: `README.md`.
+Extraction is the whole deliverable. Never rebuild an index, decide an edition or run a citation gate here. Full contract, flags, error playbook and tolerated losses: `references/full_contract.md` (read the section you need, not the whole file). Deep detail: `README.md`.
 
 New machine: the user follows `required_install-pdf-to-markdown-and-assets-extract.txt`.
 
