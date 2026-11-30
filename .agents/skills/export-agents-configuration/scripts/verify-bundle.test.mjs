@@ -80,3 +80,15 @@ test('verifyBundleDir_noManifest_ReturnsUnusable', (t) => {
   assert.equal(manifest, false);
   assert.equal(findings[0].detail, 'no usable MANIFEST.json');
 });
+
+test('verifyBundleDir_crlfTextFile_IsAnError', (t) => {
+  const dir = makeBundle(t, { 'AGENTS.md': '# AGENTS\r\n\r\nA rule written by a Windows tool.\r\n' });
+  const { findings } = verifyBundleDir(dir);
+  assert.ok(findings.some((finding) => finding.detail === 'CRLF line endings: AGENTS.md'));
+});
+
+test('verifyBundleDir_crlfInBinaryFile_IsNotReported', (t) => {
+  const dir = makeBundle(t, { 'assets/logo.png': Buffer.from([0x89, 0x50, 0x0d, 0x0a, 0x1a, 0x0a]) });
+  const { findings } = verifyBundleDir(dir);
+  assert.ok(!findings.some((finding) => finding.detail.includes('CRLF')));
+});

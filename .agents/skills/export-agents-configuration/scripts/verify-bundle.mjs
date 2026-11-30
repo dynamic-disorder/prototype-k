@@ -3,7 +3,9 @@
  * Verify a received `.agents` bundle against its own MANIFEST.json before anyone installs it.
  *
  * Read-only. Catches a truncated download, a lost executable bit, a skill whose frontmatter name no
- * longer matches its folder, and a bundle that is missing the installer or the gate.
+ * longer matches its folder, a bundle that is missing the installer or the gate, and a text file that
+ * carries CRLF — the Windows drift `git status` cannot see, because `text=auto` normalizes on the way
+ * into the index.
  *
  * Usage:
  *   node verify-bundle.mjs [<bundle-dir>]   # default: the current directory; run it from the bundle
@@ -17,8 +19,18 @@ import { fileURLToPath } from 'node:url';
 
 const REQUIRED = ['AGENTS.md', 'install.mjs', 'INSTALL.md', 'githooks/pre-commit'];
 
+const TEXT_FILE =
+  /\.(md|mjs|cjs|js|json|sh|bash|txt|ya?ml|toml|ps1|psm1|cs|csproj|props|targets|xml|editorconfig)$/i;
+
 function sha256(buffer) {
   return crypto.createHash('sha256').update(buffer).digest('hex');
+}
+
+function hasCrLf(buffer) {
+  for (let index = 0; index + 1 < buffer.length; index += 1) {
+    if (buffer[index] === 0x0d && buffer[index + 1] === 0x0a) return true;
+  }
+  return false;
 }
 
 function walk(dir, relative = '') {
@@ -66,14 +78,17 @@ export function verifyBundleDir(dir) {
     }
     listed.add(rel);
     const absolute = path.join(dir, ...rel.split('/'));
-    let digest;
+    let buffer;
     try {
-      digest = sha256(fs.readFileSync(absolute));
+      buffer = fs.readFileSync(absolute);
     } catch {
       findings.push({ kind: 'error', detail: `missing: ${rel}` });
       continue;
     }
-    if (digest !== expected) findings.push({ kind: 'error', detail: `hash mismatch: ${rel}` });
+    if (sha256(buffer) !== expected) findings.push({ kind: 'error', detail: `hash mismatch: ${rel}` });
+    if (TEXT_FILE.test(rel) && hasCrLf(buffer)) {
+      findings.push({ kind: 'error', detail: `CRLF line endings: ${rel}` });
+    }
   }
 
   for (const rel of walk(dir)) {

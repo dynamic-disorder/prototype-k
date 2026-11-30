@@ -16,3 +16,4 @@ Extended examples: `references/bash_patterns_windows_reference.md`.
   import { execFileSync } from 'node:child_process';
   const bash = (cmd, opts = {}) => execFileSync('bash', ['-c', cmd], { encoding: 'utf8', ...opts });
   ```
+- **Line endings:** `Set-Content`, `Out-File`, `>`, `Add-Content` and `Export-Csv` write CRLF, and git hides it — `text=auto` normalizes on the way into the index, so `git status` reads clean while the working tree holds CRLF. Detect with `git ls-files --eol | grep 'w/crlf'` (empty is the pass); write a tracked file with `[IO.File]::WriteAllText($p, ($lines -join "`n"), [Text.UTF8Encoding]::new($false))` or a Node script using `\n`; repair by rewriting the file as LF and then `git add --renormalize -- <paths>`, because `git checkout-index -f` rewrites nothing. Worked example: `references/bash_patterns_windows_reference.md` §"CRLF that git hides".

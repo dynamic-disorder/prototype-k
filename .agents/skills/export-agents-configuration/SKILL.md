@@ -58,6 +58,7 @@ optionally a dated archive. The receiving machine ends with `~/.agents` installe
 | Two exports give the same bytes at the same path | export twice, then `--check` | Fail; a changing path or hash is a defect |
 | The bundle matches its manifest | `verify-bundle.mjs dist/.agents-bundle` | Fail; do not hand it over |
 | No machine identifier or secret | exporter's leak scan exits 0 | Fail; fix the source file, never bypass |
+| Every text file is LF, as the tree is | `verify-bundle` reports no `CRLF line endings` finding | Fail; rewrite the source file as LF and re-export; never edit the bundle copy |
 | Install is idempotent | rehearsal: `--write`, `--check` twice, second says `Up to date.` | Fail |
 | Machine notes survive | rehearsal seeds a note outside the markers, reinstalls, note remains | Fail |
 | A personal skill survives | rehearsal seeds `skills/personal/`, reinstalls, folder remains | Fail |
@@ -96,6 +97,7 @@ reference, not installed; the gate is global, so a repository's own `core.hooksP
 | `the bundle would carry machine identifiers` | A drive path, home path or account name in a text file | Rewrite the line as `%USERPROFILE%\…`, `~/…` or the root variable; rerun |
 | `refusing to replace … no MANIFEST.json` | The target is not an export | Choose another `--out`; never delete a folder you did not generate |
 | `verify-bundle` hash mismatch | Truncated download or a lost file | Re-copy the archive; never install a bundle with findings |
+| `verify-bundle` reports `CRLF line endings: <file>` | A Windows tool wrote CRLF into a source file (`Set-Content`, `Out-File`, an editor ignoring `.editorconfig`); git hides it, because `text=auto` normalizes on the way into the index | Rewrite that file as LF, re-export and verify again; confirm the source with `git ls-files --eol \| grep 'w/crlf'`. Never edit the bundle copy |
 | `verify-bundle` name does not match folder | A renamed skill folder | Fix the folder or the frontmatter `name`, then re-export |
 | Installer exits 2, names a link | The machine installs from a linked checkout | Run that checkout's `node scripts/install-global.mjs --write`; do not mix models |
 | Installer exits 1, conflict | A target skill folder is someone else's | Rename that skill or remove it with its owner's approval; rerun |
@@ -125,7 +127,8 @@ output is generated, never configuration.
 
 **Exit criteria:** the stable path carries the same bytes on a second export; the bundle is clean; the
 rehearsal proves install, idempotency, delta, note survival, linked refusal and the gate; no credential,
-machine identifier or live state in the bundle; no `node_modules/` or `test-results/` folder at any depth.
+machine identifier or live state in the bundle; no `node_modules/` or `test-results/` folder at any depth;
+no text file carries CRLF, so the installed block and every `SKILL.md` read the same on a Linux machine.
 
 **Files:** `SKILL.md`, `README.md`, `scripts/verify-bundle.mjs` (the arrival check) and
 `scripts/verify-bundle.test.mjs`. The export and install themselves are
