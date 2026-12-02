@@ -18,6 +18,9 @@
  * A real directory at the destination is never replaced: the installer reports it as a conflict and
  * leaves it alone.
  *
+ * Tool-installed skills are the one exception: their CLI owns a real directory in the shared root and
+ * refreshes it on upgrade, so this installer reports its version instead of linking it.
+ *
  * Usage (from this repository):
  *   node scripts/install-global.mjs            # check only; exit 1 when anything is missing or stale
  *   node scripts/install-global.mjs --write    # create or refresh the links and the git setting
@@ -127,6 +130,79 @@ function gitConfigValue(key) {
   }
 }
 
+// Tool-installed skills are the one exception to the link rule: their CLI writes a
+// platform-specific SKILL.md and refreshes it on upgrade, so one linked copy cannot be correct on
+// both machines. They stay real directories in the shared root. Report each one and compare its
+// version stamp with the CLI's own version; a stale stamp means the agent reads instructions for a
+// different tool build.
+const toolSkills = [{ name: 'graphify', command: 'graphify' }];
+
+function toolVersion(command) {
+  try {
+    const output = execFileSync(command, ['--version'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    const match = output.match(/\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?/);
+    return match ? match[0] : null;
+  } catch {
+    return null;
+  }
+}
+
+function toolInstallHint() {
+  return process.platform === 'win32'
+    ? 'graphify install --platform windows'
+    : 'graphify install --platform agents';
+}
+
+function inspectToolSkill({ name, command }) {
+  const dir = path.join(store, name);
+  let stat;
+  try {
+    stat = fs.lstatSync(dir);
+  } catch {
+    return { status: 'absent', message: `${name}: not installed (optional tool)` };
+  }
+  const linked = stat.isSymbolicLink();
+  if (!linked && !stat.isDirectory()) {
+    return { status: 'unverified', message: `${name}: not a skill directory` };
+  }
+  const where = linked ? ' (linked)' : '';
+  let stamp = null;
+  try {
+    stamp = fs.readFileSync(path.join(dir, '.graphify_version'), 'utf8').trim();
+  } catch {
+    // reported below
+  }
+  if (!stamp) {
+    return { status: 'unverified', message: `${name}: no .graphify_version${where}` };
+  }
+  const cli = toolVersion(command);
+  if (!cli) {
+    return { status: 'unverified', message: `${name} ${stamp}: ${command} CLI not found${where}` };
+  }
+  if (stamp !== cli) {
+    return {
+      status: 'stale',
+      message: `${name}: skill ${stamp}, CLI ${cli} — run '${toolInstallHint()}'${where}`,
+    };
+  }
+  return { status: 'ok', message: `${name} ${stamp} (matches CLI)${where}` };
+}
+
+const toolReports = [];
+let toolFailed = false;
+if (mode !== 'remove') {
+  for (const tool of toolSkills) {
+    const report = inspectToolSkill(tool);
+    toolReports.push(report);
+    if (mode === 'check' && (report.status === 'stale' || report.status === 'unverified')) {
+      toolFailed = true;
+    }
+  }
+}
+
 const hooksPath = path.join(agentsHome, 'githooks');
 const hookFile = path.join(hooksPath, 'pre-commit');
 const hooksPathValue = hooksPath.split(path.sep).join('/');
@@ -204,6 +280,11 @@ process.stdout.write(`agents : ${agentsHome}\n`);
 process.stdout.write(`mode   : ${mode}\n\n`);
 for (const [status, count] of Object.entries(counts)) process.stdout.write(`  ${status.padEnd(8)} ${count}\n`);
 
+if (toolReports.length > 0) {
+  process.stdout.write('\n');
+  for (const report of toolReports) process.stdout.write(`  tool     ${report.message}\n`);
+}
+
 if (hooksPathState.current && hooksPathState.current !== hooksPathValue) {
   process.stdout.write(`\ncore.hooksPath was ${hooksPathState.current}\n`);
 }
@@ -230,6 +311,10 @@ if (mode === 'check') {
   const failed = (counts.missing ?? 0) + (counts.stale ?? 0) + (counts.conflict ?? 0);
   if (failed > 0) {
     process.stdout.write('\nSome links or the hooks path are not in place — run with --write.\n');
+    process.exit(1);
+  }
+  if (toolFailed) {
+    process.stdout.write('\nA tool-installed skill is stale or unverifiable; see the tool line above.\n');
     process.exit(1);
   }
   if (!bashOk) {

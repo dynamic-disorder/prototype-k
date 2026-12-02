@@ -5,9 +5,10 @@ machine installs — the skills, the shared rules, the style block, the git gate
 them all in place — and it keeps the cross-project documentation, the templates a new repository starts
 from, and the history of the projects that were built here before they split out.
 
-**Verify everything:** `node scripts/install-global.mjs` (links and hooks path), `node global/install.mjs
---check` and `node output-style/install.mjs --check` (the installed blocks), `node scripts/export-agents.mjs
---check` (the portable bundle). Each project verifies in its own repository.
+**Verify everything:** `node scripts/install-global.mjs` (links, hooks path and the tool-installed
+skill version), `node global/install.mjs --check` and `node output-style/install.mjs --check` (the
+installed blocks), `node scripts/export-agents.mjs --check` (the portable bundle). Each project
+verifies in its own repository.
 
 ## Executive summary
 
@@ -45,7 +46,7 @@ repository's own `AGENTS.md`.
 
 | Path | Purpose |
 | :--- | :--- |
-| `.agents/skills/` | The canonical agent skills — one copy; `scripts/install-global.mjs` links each into `~/.agents/skills/<name>` for every repository on the machine |
+| `.agents/skills/` | The canonical **authored** agent skills — one copy; `scripts/install-global.mjs` links each into `~/.agents/skills/<name>` for every repository on the machine. Tool-installed skills are the exception below |
 | `.agents/hooks/` | The build gate, run by the git gate and by harness tool-call hooks |
 | `.githooks/` | `pre-commit` (publication scan, then the build gate) and `pre-push` (forwards to a repository's own `git_tools/pre-push`) |
 | `global/`, `output-style/` | The shared rules and the style block, with the installers that upsert them into `~/.agents/AGENTS.md` |
@@ -58,7 +59,7 @@ repository's own `AGENTS.md`.
 
 ## How the configuration reaches a machine
 
-One checkout, many links. Nothing is copied, so nothing can drift:
+One checkout, many links. Authored configuration is never copied, so it cannot drift:
 
 ```
 ~/.agents/skills/<name>  ->  <this checkout>/.agents/skills/<name>
@@ -73,6 +74,20 @@ command with no option to check. The rules and the style block are installed sep
 `node global/install.mjs` and `node output-style/install.mjs`, which own one managed block each in
 `~/.agents/AGENTS.md`.
 
+### Tool-installed skills
+
+A skill whose own CLI writes and refreshes a platform-specific copy is the exception. `graphify` is
+the current one: the Claude/Windows target writes `skill-windows.md` (it lands in
+`~/.agents/skills/graphify` here through the `~/.claude/skills` junction), the generic agents target
+writes `skill-agents.md` on Linux, and the CLI refreshes the copy when the package is upgraded. One
+linked copy cannot be correct on both machines, so this one stays a real directory in the shared root.
+
+- Install it after the tool: `uv tool install graphifyy`, then `graphify install --platform windows`
+  on Windows/Claude or `graphify install --platform agents` on Linux.
+- `node scripts/install-global.mjs` reports the copy and compares its `.graphify_version` with
+  `graphify --version`; a mismatch exits 1 with the refresh command.
+- The portable bundle does not carry it; the receiving machine runs the CLI install.
+
 A machine that cannot see this checkout copies the portable bundle instead:
 `node scripts/export-agents.mjs --archive` writes `dist/.agents-generic-<date>/` and its `.tar.gz`, and
 the receiving machine copies that folder to `~/.agents` and sets `core.hooksPath` to its `githooks`.
@@ -82,7 +97,7 @@ the receiving machine copies that folder to `~/.agents` and sets `core.hooksPath
 Run in Bash, from this repository:
 
 ```bash
-node scripts/install-global.mjs            # every link and the hooks path; exit 0 when installed
+node scripts/install-global.mjs            # links, hooks path and the tool-skill version; exit 0 when installed
 node global/install.mjs --check            # shared rules block current
 node output-style/install.mjs --check      # style block current
 node scripts/export-agents.mjs --check     # the newest export matches the checkout
