@@ -54,7 +54,7 @@ repository's own `AGENTS.md`.
 | `.editorconfig`, `.gitattributes`, `Directory.Build.props`, `LICENSE` | The canonical templates a new project repository starts from |
 | `docs/` | The public documentation tier: the skill-authoring specs and the dated plans |
 | `local_dev/` | The harness notes, the cross-platform build audit, the plan records and the working TODOs — documentation about this repository, not tooling |
-| `local_user_files/` | Git-ignored scratch. Nothing durable belongs here |
+| `local_user_files/` | Git-ignored private scratch: machine notes, open items and the machine TODO lists. Never committed |
 
 ## How the configuration reaches a machine
 

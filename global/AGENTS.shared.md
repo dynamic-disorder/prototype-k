@@ -143,6 +143,18 @@ Binding, adopted 2026-11-15 at the owner's request.
 - **The summary is a chat answer, not a document.** Short sections, the risk named flatly; the plan itself
   stays with the work it describes.
 
+### TODO lists use one schema
+
+Binding, adopted 2026-12-02 at the owner's request.
+
+Machine-scoped TODO lists live in a repository's git-ignored private list — the umbrella's sits at
+`prototype-k/local_user_files/` — and are YAML with `schema: todo/v1`, copied from
+`prototype-k/global/templates/TODO-template.yaml`. An item carries `id`,
+`title`, `status`, `owner`, `why`, `trigger`, `steps` (each with `shell`, a literal `command` and an `expect`),
+`done_when`, `artifacts`, `links`, and a dated `record` once closed; ids are never reused, and a closed item
+keeps its line while dropping its steps. Project documentation stays Markdown: this rule covers lists of work,
+not pages.
+
 ### Commits: draft, approve, then push what was approved
 
 Binding, learned on 2026-11-01: a session that commits whenever it feels finished turns the developer's

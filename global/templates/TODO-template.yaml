@@ -1,0 +1,76 @@
+# TODO file — unified format, schema todo/v1
+#
+# One file per machine or scope. Copy this skeleton, keep the keys, delete the comments.
+# Every item carries the same keys, so a session can list what is open without reading prose.
+#
+# Rules the format encodes:
+#   - `status` is the only field that moves: open -> blocked -> closed (or open -> closed).
+#   - An item's id is stable; numbers are never reused, and closed items keep their id.
+#   - `why` carries the evidence, `trigger` the gate to act, `steps` the exact work,
+#     `done_when` the proof, `record` what closed it.
+#   - Commands are literal. `shell` names the interpreter; `expect` states what the
+#     command must print or exit with, so "done" is checkable, not remembered.
+
+schema: todo/v1
+
+scope: "what this file covers, and where the work runs"
+updated: 2026-12-02
+
+# File-level dated changes, newest first. One line each; detail belongs to the item.
+history:
+  - date: 2026-12-02
+    note: "What changed in the file and why."
+  - date: 2026-11-30
+    note: "..."
+
+# What belongs here, what does not, and any standing constraints. Free prose.
+notes: |
+  An item belongs here when the work lives on this machine or in this scope.
+  A defect a command can prove is not a TODO item; it is a bug.
+
+items:
+  - id: scope-1
+    title: "Imperative one-line title"
+    status: open            # open | blocked | closed
+    owner: agent            # agent | you | session-on-<machine> — who acts
+    opened: 2026-12-02
+    closed: null            # ISO date once closed
+    priority: normal        # high | normal | low
+
+    # The evidence behind the item and the cost of leaving it.
+    why: |
+      ...
+
+    # The condition that justifies running the steps. Omit for closed items.
+    trigger: |
+      ...
+
+    # Ordered steps. `command` is the exact text to run; `shell` names the interpreter.
+    steps:
+      - do: "What this step establishes."
+        shell: bash         # bash | powershell | cmd | none
+        command: |
+          ...
+        expect: |
+          ...
+
+    # What closes the item: the number, line, artifact or exit code the run must show.
+    done_when: |
+      ...
+
+    # Files the item produced or depends on.
+    artifacts:
+      - path: ".backups/..."
+        note: "revert point"
+
+    # Cross-references: another TODO item, a tracked document, a plan section.
+    links:
+      - "TODO-windows.yaml#win-1"
+      - "../../docs/open-items.md item 4"
+
+    # Caveats, fallbacks, things not to do.
+    notes: |
+      ...
+
+    # Closed items drop `steps` and keep one dated line here.
+    record: null
