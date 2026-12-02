@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Refresh a repository's graphify graph after a commit.
+# Only repositories that already have a graph are touched; a missing CLI or a failed update never
+# blocks or fails the commit. Docs are not re-extracted - run /graphify --update for those.
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$root" || exit 0
+[ -d graphify-out ] || exit 0
+
+bin=$(command -v graphify 2>/dev/null || command -v graphify.exe 2>/dev/null || true)
+[ -n "$bin" ] || bin="$HOME/.local/bin/graphify"
+[ -f "$bin" ] || bin="$bin.exe"
+[ -f "$bin" ] || exit 0
+
+"$bin" update . >/dev/null 2>&1 || true
+exit 0

@@ -48,9 +48,9 @@ repository's own `AGENTS.md`.
 | :--- | :--- |
 | `.agents/skills/` | The canonical **authored** agent skills — one copy; `scripts/install-global.mjs` links each into `~/.agents/skills/<name>` for every repository on the machine. Tool-installed skills are the exception below |
 | `.agents/hooks/` | The build gate, run by the git gate and by harness tool-call hooks |
-| `.githooks/` | `pre-commit` (publication scan, then the build gate) and `pre-push` (forwards to a repository's own `git_tools/pre-push`) |
+| `.githooks/` | `pre-commit` (publication scan, then the build gate), `post-commit` (refreshes a repository's graphify graph when one exists) and `pre-push` (forwards to a repository's own `git_tools/pre-push`) |
 | `global/`, `output-style/` | The shared rules and the style block, with the installers that upsert them into `~/.agents/AGENTS.md` |
-| `scripts/` | `install-global.mjs` (the links and `core.hooksPath`), `export-agents.mjs` and its planner (the portable bundle), `scan-publication-leaks.sh`, and the shared libraries |
+| `scripts/` | `install-global.mjs` (the links and `core.hooksPath`), `graphify-init.mjs` (first graph for a repository), `export-agents.mjs` and its planner (the portable bundle), `scan-publication-leaks.sh`, and the shared libraries |
 | `export/` | The portable bundle's own inputs: its `settings.json`, its `README.md` and the `project-seed/` templates |
 | `.editorconfig`, `.gitattributes`, `Directory.Build.props`, `LICENSE` | The canonical templates a new project repository starts from |
 | `docs/` | The public documentation tier: the skill-authoring specs and the dated plans |
@@ -86,6 +86,9 @@ linked copy cannot be correct on both machines, so this one stays a real directo
   on Windows/Claude or `graphify install --platform agents` on Linux.
 - `node scripts/install-global.mjs` reports the copy and compares its `.graphify_version` with
   `graphify --version`; a mismatch exits 1 with the refresh command.
+- `node scripts/graphify-init.mjs <repo>` writes the ignore policy, keeps `graphify-out/` out of git,
+  and runs the first code-only extraction. The post-commit hook then refreshes code; docs still need
+  `/graphify`.
 - The portable bundle does not carry it; the receiving machine runs the CLI install.
 
 A machine that cannot see this checkout copies the portable bundle instead:
