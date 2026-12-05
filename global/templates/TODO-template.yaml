@@ -1,19 +1,13 @@
 # TODO file — unified format, schema todo/v1
 #
-# One file per machine or scope. Copy this skeleton, keep the keys, delete the comments.
-# Every item carries the same keys, so a session can list what is open without reading prose.
+# One file per machine or scope. Copy this skeleton, keep the keys (including `convention:`), and
+# delete the comments.
 #
-# Rules the format encodes:
-#   - `status` is the only field that moves: open -> blocked -> closed (or open -> closed).
-#   - An item's id is stable; numbers are never reused, and the id is retired when the item is
-#     completed.
-#   - `why` carries the evidence, `trigger` the gate to act, `steps` the exact work, and
-#     `done_when` the proof.
-#   - A completed item is removed from `items`; a dated `history` note is its record.
-#   - Commands are literal. `shell` names the interpreter; `expect` states what the
-#     command must print or exit with, so "done" is checkable, not remembered.
+# The resolution rules live once, in TODO-conventions.md beside this file. Do not restate them here;
+# an edit belongs in that file.
 
 schema: todo/v1
+convention: "prototype-k/global/templates/TODO-conventions.md"
 
 scope: "what this file covers, and where the work runs"
 updated: 2026-12-02
@@ -73,4 +67,3 @@ items:
     notes: |
       ...
 
-    # A completed item is removed from `items`; its dated `history` note is the record.
