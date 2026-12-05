@@ -44,6 +44,7 @@ async function run(plan, executablePath) {
     viewport: { width: plan.width, height: plan.height },
     measures: {},
     texts: {},
+    scrolls: {},
     console: [],
     screenshot: null,
   };
@@ -79,6 +80,13 @@ async function run(plan, executablePath) {
 
       if (action.kind === 'click') {
         await element.click({ timeout: plan.timeout });
+      } else if (action.kind === 'scroll') {
+        await element.evaluate((node, top) => { node.scrollTop = top; }, action.top);
+        report.scrolls[action.selector] = await element.evaluate((node) => ({
+          scrollTop: node.scrollTop,
+          scrollHeight: node.scrollHeight,
+          clientHeight: node.clientHeight,
+        }));
       } else if (action.kind === 'fill') {
         await element.fill(action.text, { timeout: plan.timeout });
       } else if (action.kind === 'waitFor') {
@@ -100,6 +108,18 @@ async function run(plan, executablePath) {
         throw new InspectionFailure(`no element matches "${selector}"`, 1);
       }
       report.texts[selector] = (await element.innerText()).replace(/\s+/g, ' ').trim();
+    }
+
+    for (const selector of plan.scrollStates) {
+      const element = await find(page, selector, plan.timeout);
+      if (!element) {
+        throw new InspectionFailure(`no element matches "${selector}"`, 1);
+      }
+      report.scrolls[selector] = await element.evaluate((node) => ({
+        scrollTop: node.scrollTop,
+        scrollHeight: node.scrollHeight,
+        clientHeight: node.clientHeight,
+      }));
     }
 
     if (plan.screenshot) {

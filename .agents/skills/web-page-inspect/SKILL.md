@@ -39,10 +39,13 @@ command and no browser download. Playwright's own downloaded browsers are never 
 ## Functional Requirements
 
 **Inputs.** `--url` is required. `--width` and `--height` set the viewport (1280 × 800 by default).
-`--fill <selector>=<text>`, `--click <selector>`, `--wait-for <selector>` and `--wait <ms>` run in
-the order they appear on the command line. `--measure <selector>` and `--text <selector>` are
-repeatable and read the page **after** every action. `--screenshot <path>` saves the viewport;
-missing folders are created. `--console` collects console and page errors.
+`--fill <selector>=<text>`, `--click <selector>`, `--scroll <selector>=<px>`, `--wait-for <selector>`
+and `--wait <ms>` run in the order they appear on the command line. `--scroll` sets an element's
+`scrollTop` to that absolute pixel offset, which fires the page's own scroll listeners — the way a
+transcript's "the reader scrolled up" logic is exercised. `--measure <selector>`,
+`--text <selector>` and `--scroll-state <selector>` are repeatable and read the page **after** every
+action, the last one reporting scroll state without moving anything; `--screenshot <path>`
+saves the viewport, creating missing folders; `--console` collects console and page errors.
 
 **Refusals.** A missing `--url`, an unknown option, a non-positive size or a `--fill` without `=`
 exits 2 with the usage text, before a browser starts. A selector the page does not hold exits 1 and
@@ -50,7 +53,9 @@ names it. Nothing is written to stdout on either path.
 
 **Output.** One JSON object on stdout: `url`, `finalUrl`, `title`, `viewport`, `measures` (selector
 to `{x, y, width, height}`, `null` when the element is not rendered), `texts` (whitespace-collapsed
-inner text), `console` (type and text, empty unless asked), `screenshot` (absolute path or `null`).
+inner text), `scrolls` (selector to `{scrollTop, scrollHeight, clientHeight}` as it landed after the
+last scroll of that element), `console` (type and text, empty unless asked), `screenshot` (absolute
+path or `null`).
 
 | Requirement | Check | Failure |
 | :--- | :--- | :--- |
@@ -59,6 +64,7 @@ inner text), `console` (type and text, empty unless asked), `screenshot` (absolu
 | Actions happen in order | Fill, click, then measure reads the changed text | Out-of-order actions fail the fixture test |
 | Failures are loud | Bad arguments exit 2, a missing selector exits 1 | A silent success is a defect |
 | The picture is a real PNG | First four bytes are 89 50 4E 47 | A truncated file fails the test |
+| Scrolling is the page's, not a guess | A scroll to 100 reports `scrollTop: 100`, and to 9999 reports the clamped 400 | A tool-side clamp would hide the page's own layout |
 
 **Escape hatch.** `CHROMIUM_PATH` names the browser to use; `--timeout <ms>` changes the per-action
 wait (10000 by default); `--wait <ms>` pauses when a page settles late.
@@ -68,7 +74,9 @@ local-storage state carries over, so a page that asks a first-visit question mus
 in the same run. The screenshot is the viewport, not the full page. There is no network waterfall,
 no video, no JavaScript evaluation and no way to wait on a condition other than an element or a
 fixed pause. A page that keeps animating between the last action and the measurement gets whatever
-the frame showed at that moment.
+the frame showed at that moment. `--scroll` sets one element's `scrollTop`; it does not simulate a
+gesture, smooth scrolling, inertia or a pointer wheel, so a handler that only listens for a real
+wheel event will not run.
 
 ## Execution Workflow
 
@@ -91,6 +99,7 @@ the frame showed at that moment.
 | Exit 1, `page.goto: Timeout` | The page did not finish loading; raise `--timeout`, or the server is not reachable |
 | Click times out, `intercepts pointer events` | A dialog, overlay or banner is covering it; dismiss it in the same run, before the click |
 | `measures` holds `null` | The element is not rendered: hidden, off-screen or `display:none` — the box is absent on purpose |
+| `scrolls` reports `scrollTop: 0` after `--scroll` | The element does not scroll: no `overflow`, or content no taller than the box |
 | Screenshot missing | The path could not be created; the error names it and the exit code is non-zero |
 
 ## Verification & Outputs

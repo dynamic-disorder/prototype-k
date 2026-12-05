@@ -78,6 +78,47 @@ test('a selector the page does not hold exits 1 with its name', { skip }, async 
   assert.match(run.stderr, /no element matches "#nope"/);
 });
 
+test('scrolls an element and reports where it landed', { skip }, async (t) => {
+  const site = await serve();
+  t.after(site.close);
+
+  const run = await inspect(['--url', site.url, '--scroll', '#scroller=100', '--text', '#target']);
+
+  assert.equal(run.code, 0, run.stderr);
+  const report = JSON.parse(run.stdout);
+
+  assert.deepEqual(report.scrolls['#scroller'], { scrollTop: 100, scrollHeight: 500, clientHeight: 100 });
+  assert.equal(report.texts['#target'], 'scrolled');
+});
+
+test('reads scroll state without moving the element', { skip }, async (t) => {
+  const site = await serve();
+  t.after(site.close);
+
+  const run = await inspect([
+    '--url', site.url,
+    '--scroll', '#scroller=100',
+    '--scroll-state', '#scroller',
+  ]);
+
+  assert.equal(run.code, 0, run.stderr);
+  assert.deepEqual(JSON.parse(run.stdout).scrolls['#scroller'], {
+    scrollTop: 100,
+    scrollHeight: 500,
+    clientHeight: 100,
+  });
+});
+
+test('a scroll past the end is clamped by the page, not by the tool', { skip }, async (t) => {
+  const site = await serve();
+  t.after(site.close);
+
+  const run = await inspect(['--url', site.url, '--scroll', '#scroller=9999']);
+
+  assert.equal(run.code, 0, run.stderr);
+  assert.equal(JSON.parse(run.stdout).scrolls['#scroller'].scrollTop, 400);
+});
+
 test('writes a PNG when asked', { skip }, async (t) => {
   const site = await serve();
   t.after(site.close);

@@ -16,6 +16,8 @@ export const usage = `Usage: node scripts/inspect.mjs --url <url> [options]
   --height <px>            viewport height (default ${DEFAULT_HEIGHT})
   --fill <selector>=<text> type into an element
   --click <selector>       click an element
+  --scroll <selector>=<px> set an element's scrollTop
+  --scroll-state <selector> report an element's scroll state, repeatable
   --wait-for <selector>    wait until the element is visible
   --wait <ms>              pause for that many milliseconds
   --measure <selector>     report the element's box, repeatable
@@ -38,6 +40,21 @@ function positiveInteger(flag, value) {
     return { value: null, error: `${flag} needs a whole number of at least 1, got "${value}"` };
   }
   return { value: parsed, error: null };
+}
+
+/** Parse one `--scroll <selector>=<pixels>` value. The pixels are an absolute scrollTop. */
+export function parseScroll(value) {
+  const at = value.lastIndexOf('=');
+  if (at <= 0) {
+    return { value: null, error: `--scroll needs <selector>=<pixels>, got "${value}"` };
+  }
+
+  const top = Number(value.slice(at + 1));
+  if (!Number.isFinite(top) || top < 0) {
+    return { value: null, error: `--scroll needs a pixel count at 0 or more, got "${value}"` };
+  }
+
+  return { value: { selector: value.slice(0, at), top }, error: null };
 }
 
 /** Parse one `--fill <selector>=<text>` value. */
@@ -64,6 +81,7 @@ export function parseArgs(argv) {
     actions: [],
     measures: [],
     texts: [],
+    scrollStates: [],
     screenshot: '',
     console: false,
   };
@@ -106,6 +124,14 @@ export function parseArgs(argv) {
       case '--click':
         plan.actions.push({ kind: 'click', selector: value });
         break;
+      case '--scroll': {
+        const parsed = parseScroll(value);
+        if (parsed.error) {
+          return { plan: null, error: parsed.error, help: false };
+        }
+        plan.actions.push({ kind: 'scroll', selector: parsed.value.selector, top: parsed.value.top });
+        break;
+      }
       case '--fill': {
         const parsed = parseFill(value);
         if (parsed.error) {
@@ -122,6 +148,9 @@ export function parseArgs(argv) {
         break;
       case '--measure':
         plan.measures.push(value);
+        break;
+      case '--scroll-state':
+        plan.scrollStates.push(value);
         break;
       case '--text':
         plan.texts.push(value);

@@ -1,6 +1,6 @@
 {
   "name": "web-page-inspect",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Open a page in the machine's Chromium, act on it, measure it, and print one JSON report.",

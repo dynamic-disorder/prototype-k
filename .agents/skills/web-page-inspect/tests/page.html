@@ -7,16 +7,22 @@
     #box { position: absolute; left: 10px; top: 20px; width: 120px; height: 40px; background: #333; }
     #toggle { position: absolute; left: 10px; top: 80px; }
     #target { position: absolute; left: 10px; top: 120px; margin: 0; }
+    #scroller { position: absolute; left: 400px; top: 20px; width: 200px; height: 100px; overflow: auto; }
+    #scroller .tall { height: 500px; }
   </style>
 </head>
 <body>
   <div id="box">box</div>
   <button id="toggle" type="button">toggle</button>
   <p id="target">before</p>
+  <div id="scroller"><div class="tall">tall</div></div>
   <script>
     console.log('fixture loaded');
     document.getElementById('toggle').addEventListener('click', () => {
       document.getElementById('target').textContent = 'clicked';
+    });
+    document.getElementById('scroller').addEventListener('scroll', () => {
+      document.getElementById('target').textContent = 'scrolled';
     });
   </script>
 </body>

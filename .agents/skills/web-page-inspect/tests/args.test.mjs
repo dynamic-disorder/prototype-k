@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseArgs, parseFill, usage } from '../lib/args.mjs';
+import { parseArgs, parseFill, parseScroll, usage } from '../lib/args.mjs';
 
 test('the defaults describe a 1280 by 800 page and no actions', () => {
   const { plan, error } = parseArgs(['--url', 'http://127.0.0.1:1/']);
@@ -81,6 +81,13 @@ test('an unknown option is refused instead of ignored', () => {
   assert.match(error, /unknown option "--selenium"/);
 });
 
+test('--scroll-state is repeatable and sets no action', () => {
+  const { plan } = parseArgs(['--url', 'http://127.0.0.1:1/', '--scroll-state', '#a', '--scroll-state', '#b']);
+
+  assert.deepEqual(plan.scrollStates, ['#a', '#b']);
+  assert.deepEqual(plan.actions, []);
+});
+
 test('every selector option is repeatable', () => {
   const { plan } = parseArgs([
     '--url', 'http://127.0.0.1:1/',
@@ -98,6 +105,23 @@ test('a flag without its value is refused', () => {
 
   assert.equal(plan, null);
   assert.match(error, /--url needs a value/);
+});
+
+test('--scroll becomes an action with a pixel offset', () => {
+  const { plan, error } = parseArgs(['--url', 'http://127.0.0.1:1/', '--scroll', '#list=250']);
+
+  assert.equal(error, null);
+  assert.deepEqual(plan.actions, [{ kind: 'scroll', selector: '#list', top: 250 }]);
+});
+
+test('the usage text names --scroll', () => {
+  assert.match(usage, /--scroll <selector>=<px>/);
+});
+
+test('a scroll needs a selector and a pixel count at 0 or more', () => {
+  for (const value of ['#list', '=100', '#list=-1', '#list=down']) {
+    assert.match(parseScroll(value).error, /--scroll needs/, `${value} should be refused`);
+  }
 });
 
 test('parseFill splits on the first = only', () => {

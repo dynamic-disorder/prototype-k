@@ -13,7 +13,7 @@ person looks at.
 | :--- | :--- |
 | **Problem** | "Look at the page" and "the button is aligned now" are claims, not evidence. A hand screenshot proves nothing about geometry, and a headless script written per question dies with the question. |
 | **Why** | One command turns a page into numbers and a picture, so the same question can be asked again tomorrow and a fix can be re-proved instead of re-described. |
-| **What** | `scripts/inspect.mjs`: `--url` plus ordered `--fill`/`--click`/`--wait-for`/`--wait` actions and repeatable `--measure`/`--text`, one `--screenshot`, optional `--console`. JSON on stdout, exit codes as the contract. |
+| **What** | `scripts/inspect.mjs`: `--url` plus ordered `--fill`/`--click`/`--scroll`/`--wait-for`/`--wait` actions, repeatable `--measure`/`--text`, scroll state after each `--scroll` and on request with `--scroll-state`, one `--screenshot`, optional `--console`. JSON on stdout, exit codes as the contract. |
 | **Verification** | `npm test` — argument and browser-lookup units, plus an end-to-end run against a fixture page served by the test: a known box, a click that changes text, a PNG header, a missing selector that exits 1. |
 
 ## Import for AI
