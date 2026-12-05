@@ -5,9 +5,11 @@
 #
 # Rules the format encodes:
 #   - `status` is the only field that moves: open -> blocked -> closed (or open -> closed).
-#   - An item's id is stable; numbers are never reused, and closed items keep their id.
-#   - `why` carries the evidence, `trigger` the gate to act, `steps` the exact work,
-#     `done_when` the proof, `record` what closed it.
+#   - An item's id is stable; numbers are never reused, and the id is retired when the item is
+#     completed.
+#   - `why` carries the evidence, `trigger` the gate to act, `steps` the exact work, and
+#     `done_when` the proof.
+#   - A completed item is removed from `items`; a dated `history` note is its record.
 #   - Commands are literal. `shell` names the interpreter; `expect` states what the
 #     command must print or exit with, so "done" is checkable, not remembered.
 
@@ -16,7 +18,7 @@ schema: todo/v1
 scope: "what this file covers, and where the work runs"
 updated: 2026-12-02
 
-# File-level dated changes, newest first. One line each; detail belongs to the item.
+# File-level dated changes, newest first. A completed item's dated note is its record.
 history:
   - date: 2026-12-02
     note: "What changed in the file and why."
@@ -34,7 +36,6 @@ items:
     status: open            # open | blocked | closed
     owner: agent            # agent | you | session-on-<machine> — who acts
     opened: 2026-12-02
-    closed: null            # ISO date once closed
     priority: normal        # high | normal | low
 
     # The evidence behind the item and the cost of leaving it.
@@ -72,5 +73,4 @@ items:
     notes: |
       ...
 
-    # Closed items drop `steps` and keep one dated line here.
-    record: null
+    # A completed item is removed from `items`; its dated `history` note is the record.

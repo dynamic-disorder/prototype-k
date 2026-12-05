@@ -145,14 +145,15 @@ Binding, adopted 2026-11-15 at the owner's request.
 
 ### TODO lists use one schema
 
-Binding, adopted 2026-12-02 at the owner's request.
+Binding, adopted 2026-12-02 at the owner's request; amended 2026-12-05 so a completed item is removed
+rather than kept.
 
 Machine-scoped TODO lists live in a repository's git-ignored private list — the umbrella's sits at
 `prototype-k/local_user_files/` — and are YAML with `schema: todo/v1`, copied from
 `prototype-k/global/templates/TODO-template.yaml`. An item carries `id`,
 `title`, `status`, `owner`, `why`, `trigger`, `steps` (each with `shell`, a literal `command` and an `expect`),
-`done_when`, `artifacts`, `links`, and a dated `record` once closed; ids are never reused, and a closed item
-keeps its line while dropping its steps. Project documentation stays Markdown: this rule covers lists of work,
+`done_when`, `artifacts` and `links`; ids are never reused, and a completed item is removed from `items`
+with a dated `history` note as its record. Project documentation stays Markdown: this rule covers lists of work,
 not pages.
 
 ### Commits: draft, approve, then push what was approved
