@@ -166,11 +166,18 @@ scan_diff() {
     warns=$((warns + $(count "$warned")))
 }
 
-# scan_message <file> — every line of a commit message.
+# scan_message <file> — every message line, stopping at git's verbose-diff scissors and skipping
+# comment lines. `git commit -v` puts the staged diff below the scissors; scanning it would report
+# a path the pre-commit gate already handled, or fail a commit for a deliberate illustration.
 scan_message() {
-    local file="$1" failed warned
-    failed="$(grep -nE "$FAIL_PATTERN" -- "$file" 2>/dev/null || true)"
-    warned="$(grep -nE "$WARN_PATTERN" -- "$file" 2>/dev/null || true)"
+    local file="$1" failed warned numbered
+    numbered="$(awk -v scissors='# ------------------------ >8 ------------------------' '
+        $0 == scissors { exit }
+        /^#/ { next }
+        { printf "%d:%s\n", NR, $0 }
+    ' "$file")"
+    failed="$(printf '%s\n' "$numbered" | grep -E "$FAIL_PATTERN" || true)"
+    warned="$(printf '%s\n' "$numbered" | grep -E "$WARN_PATTERN" || true)"
     report 'commit message FAIL — rewrite before committing:' "$failed"
     report 'commit message WARN — drive-letter path, review:' "$warned"
     fails=$((fails + $(count "$failed")))
