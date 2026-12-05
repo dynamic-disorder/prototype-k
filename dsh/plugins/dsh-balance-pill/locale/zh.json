@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "账户余额",
+    "description": "在输入框状态栏显示 DeepSeek 平台钱包余额，并在选择 Google 模型时标记其没有余额接口。"
+  }
+}

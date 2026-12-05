@@ -1,0 +1,8 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Account balance">
+  <title>Account balance</title>
+  <rect x="4.5" y="9.5" width="27" height="17" rx="4" fill="#4C86B4"/>
+  <rect x="7.5" y="12.5" width="21" height="11" rx="2" fill="#BFD6E8"/>
+  <circle cx="18" cy="18" r="4" fill="#4C86B4"/>
+  <circle cx="18" cy="18" r="1.6" fill="#EAF2F8"/>
+  <path d="M10.5 16v4M25.5 16v4" stroke="#4C86B4" stroke-width="1.4" stroke-linecap="round"/>
+</svg>

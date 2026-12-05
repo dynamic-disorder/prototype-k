@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Account balance",
+    "description": "Shows the DeepSeek Platform wallet balance in the composer status line, and marks Google models where no balance API exists."
+  }
+}

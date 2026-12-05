@@ -27,6 +27,10 @@ window.__ModuleLoader__.load({
       return parts.length ? parts.join(" / ") : null;
     }
 
+    function isGoogleProvider(provider) {
+      return typeof provider === "string" && (provider === "google" || provider.indexOf("google") === 0);
+    }
+
     function accountMetadata() {
       var boot = window.__DSH_BOOT__;
       var version = boot && boot.release && boot.release.version ? String(boot.release.version) : "0.2.2-rc.1";
@@ -37,6 +41,20 @@ window.__ModuleLoader__.load({
         timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60
       };
     }
+
+    var pillStyle = {
+      display: "inline-flex",
+      alignItems: "center",
+      gap: "4px",
+      padding: "2px 8px",
+      borderRadius: "8px",
+      fontSize: "12px",
+      lineHeight: "18px",
+      color: "var(--dsw-alias-label-secondary)",
+      background: "var(--dsw-alias-bg-layer-2)",
+      border: "0.5px solid var(--dsw-alias-border-l3)",
+      whiteSpace: "nowrap"
+    };
 
     function apply(ctx) {
       function BalancePill() {
@@ -93,21 +111,24 @@ window.__ModuleLoader__.load({
         var label = bonus ? main + " \u00b7 " + bonus + " bonus" : main;
         return react.createElement("span", {
           "data-composer-stat": "balance",
-          title: "Account balance. Refreshes every 3 minutes and when the window regains focus.",
-          style: {
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "4px",
-            padding: "2px 8px",
-            borderRadius: "8px",
-            fontSize: "12px",
-            lineHeight: "18px",
-            color: "var(--dsw-alias-label-secondary)",
-            background: "var(--dsw-alias-bg-layer-2)",
-            border: "0.5px solid var(--dsw-alias-border-l3)",
-            whiteSpace: "nowrap"
-          }
+          title: "DeepSeek Platform account balance. Refreshes every 3 minutes and when the window regains focus.",
+          style: pillStyle
         }, label);
+      }
+
+      // The Gemini API exposes no balance for an API key, so the Google entry
+      // states the limitation instead of showing a number. It appears only while
+      // the Session's selection names a Google provider.
+      function GooglePill(props) {
+        var selection = props.useProjection("modelSelection");
+        if (!selection) return null;
+        var selected = selection.next !== null && selection.next !== undefined ? selection.next : selection.lastUsed;
+        if (!selected || !isGoogleProvider(selected.provider)) return null;
+        return react.createElement("span", {
+          "data-composer-stat": "google-balance",
+          title: "Google AI Studio exposes no balance API for an API key. Prepaid credits are shown in AI Studio under Billing.",
+          style: pillStyle
+        }, "Google: n/a");
       }
 
       ctx.slots.inject("conversation.composer.dock", function* () {
@@ -116,6 +137,11 @@ window.__ModuleLoader__.load({
           id: "balance",
           order: 2
         }, BalancePill);
+        yield ctx.slots.register({
+          name: "conversation.composer.dock",
+          id: "google-balance",
+          order: 3
+        }, GooglePill);
       });
     }
 
