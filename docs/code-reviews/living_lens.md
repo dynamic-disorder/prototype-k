@@ -75,6 +75,7 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 
 - Keep a tool's own backups outside the tree it scans; a copied skill file under references/ is parsed as live text and its relative links fail (review of prototype-k 2026-12-05).
 - A change made only to close review findings is verified against the failure it cites and recorded in the round's status file; it is not put through another full review round (owner rule, 2026-12-05).
+- A fix that changes a contract (a cache key, a rotated log file, a scanner's input) must have its consumers checked in the same round (review 2026-12-05).
 
 ## Repository lenses
 
@@ -97,3 +98,4 @@ defects of that tree. The skill reads it from there; a clone does not carry it.
 | Date | Repositories | Cross-cutting lesson |
 | :--- | :--- | :--- |
 | 2026-12-05 | cliutils, csv-translations, filenametools, local-llm-stack, mediarenamer, no-hype-ai, prototype-k, snaerf | A failure path with no assertion and no exit code is the most common defect: four repositories reported success after a failed or skipped operation. The review method now requires an executable negative case for every gate and every error path. |
+| 2026-12-05 (round 2) | the same eight | The fixes carried their own defects where a contract changed: a cache key without the model, a rotated log the report could not see, a scanner that read git's verbose diff. The independent pass did not return; the round ran on the lenses alone and says so. |
