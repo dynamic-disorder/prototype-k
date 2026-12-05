@@ -5,3 +5,9 @@ This folder contains user-specific files for local development. It is intended f
 - Personal configuration files
 - Local development scripts
 - Temporary working files that are not part of the main project structure
+
+## Review material lives elsewhere
+
+The per-repository review lenses and the dated reports are **not** here. They sit outside every
+checkout, in the umbrella root's `code-review-archive/`, so no clone carries them. The tracked method is
+`docs/code-reviews/living_lens.md`; the archive is the evidence behind it and is never a secret store.

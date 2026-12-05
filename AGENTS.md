@@ -42,6 +42,30 @@ repository's own `AGENTS.md`.
 | **MediaRenamer** | [dynamic-disorder/mediarenamer](https://github.com/dynamic-disorder/mediarenamer) | WPF tool that renames media files from their EXIF metadata |
 | **local-llm-stack** | [dynamic-disorder/local-llm-stack](https://github.com/dynamic-disorder/local-llm-stack) (**private**) | Locally hosted LLM stacks — Ollama, Open WebUI and an OpenAI-compatible proxy, with compose files and GPU tuning guides |
 
+## Code reviews across the projects
+
+A review round is a dated report per repository plus a lens that carries what the round learned. The
+method, the severity rule and the report shape live once, in
+[`docs/code-reviews/README.md`](docs/code-reviews/README.md).
+
+- **Before reviewing any repository**, read [`docs/code-reviews/living_lens.md`](docs/code-reviews/living_lens.md)
+  and that repository's lens in the review archive outside this checkout:
+  `<umbrella-root>/code-review-archive/<repository>_living_lens.md`. The first holds the checks that
+  apply anywhere; the second holds its build and test commands, its traps, and the defects already
+  carried.
+- **After the round**, write the report to
+  `<umbrella-root>/code-review-archive/rounds/<YYYY-MM-DD>/<repository>.md` (outside every checkout,
+  so a report about a private repository never enters a public commit) and fold the lessons into the
+  lenses: the repository lens for a trap specific to it, `living_lens.md` only when the lesson would
+  hold in another repository. One lesson, one home.
+- **A documented known defect is carried, not rediscovered.** Verify it is still true and name the line
+  that owns it.
+- **The common lens is public text; the repository lens is private, not a secret store.** No machine path,
+  credential, host or account name, and no customer data in either; describe the behaviour and name the
+  file, not the data.
+- **A round proves what it ran.** Record a build, a test run, a validation, and the case that did not run,
+  as three different results.
+
 ## What lives here
 
 | Path | Purpose |
@@ -53,7 +77,7 @@ repository's own `AGENTS.md`.
 | `scripts/` | `install-global.mjs` (the links and `core.hooksPath`), `graphify-init.mjs` (first graph for a repository), `export-agents.mjs` and its planner (the portable bundle), `scan-publication-leaks.sh`, and the shared libraries |
 | `export/` | The portable bundle's own inputs: its `settings.json`, its `README.md` and the `project-seed/` templates |
 | `.editorconfig`, `.gitattributes`, `Directory.Build.props`, `LICENSE` | The canonical templates a new project repository starts from |
-| `docs/` | The public documentation tier: the skill-authoring specs and the dated plans |
+| `docs/` | The public documentation tier: the skill-authoring specs, the dated plans, and the cross-repository code-review lens. The per-repository lenses and dated reports are outside every checkout, under `<umbrella-root>/code-review-archive/` |
 | `local_dev/` | The harness notes, the cross-platform build audit, the plan records and the working TODOs — documentation about this repository, not tooling |
 | `local_user_files/` | Git-ignored private scratch: machine notes, open items and the machine TODO lists. Never committed |
 
@@ -121,6 +145,9 @@ repository with no staged C# costs a scan only; the gate exits 0 and prints `PAS
 - **The split and its rationale**: `local_dev/plans/2026-10-15_consolidation-and-multi-repo-plan.md`.
 - **The merge, the export and the move**: `docs/plans/2026-11-11_umbrella-to-template-and-agents-export-plan.md` and its neighbours in `docs/plans/`.
 - **Cross-platform build facts**: `local_dev/analyses/linux-build-audit.md`.
+- **Reviewing a repository**: `docs/code-reviews/living_lens.md` — the checks that apply anywhere, the
+  repository index, and the last round's lessons; then its private lens under
+  `<umbrella-root>/code-review-archive/`.
 - **Harness details**: `local_dev/deepseek-harness.md` — what the harnesses read here, and how the gate is activated.
 - **Git-ignored files**: `local_dev/git-ignored-local-files.md` — what stays out of version control and why.
 - **Working on a project**: clone the repository and read its own `AGENTS.md`.

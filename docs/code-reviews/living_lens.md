@@ -1,0 +1,98 @@
+# Living lens — code review across the repositories
+
+**TL;DR** — The cross-repository half of the review method: the checks that apply anywhere, the way to
+classify evidence, and the traps this round proved. A repository's own traps live in
+`<repository>_living_lens.md` in the umbrella root's `code-review-archive/`, together with the dated
+report, because both name code and defects that may be private.
+
+| | |
+| :--- | :--- |
+| **Need** | Each review round used to start from memory. The same checks were re-derived, the same known defects were re-reported as new, and a lesson learned in one repository never reached the next. |
+| **Why** | A review is repeatable only when its method is written down and the evidence rules are explicit. The lens is that method; the round reports are the proof it was applied. |
+| **What** | Cross-repository checks, evidence and severity rules, and the index of repository lenses. Deliberately not here: repository-specific build commands, file inventories, or findings that belong to one tree. |
+| **DoD** | A new round can start here, pick the target's lens, apply the checks, and add only what is new — without copying a finding into two places. |
+| **Top risk** | The lens turning into a second copy of each repository. An entry that describes today's tree will be wrong next month; an entry that describes a check survives. |
+
+## How to use it
+
+1. Read this file, then the target repository's `<repository>_living_lens.md`.
+2. Read the target's own `AGENTS.md` and its known-drift table, then its repository lens from the
+   private root. A documented defect is carried, not rediscovered.
+3. Run the repository's own evidence commands before judging. A claim in a review needs a command, a
+   dated run, or a `file:line`.
+4. Write the round report to
+   `<umbrella-root>/code-review-archive/rounds/<YYYY-MM-DD>/<repository>.md` (outside every checkout;
+   a clone does not carry it).
+5. Fold the lessons: a trap that belongs to one repository goes in its lens; a check that would hold in
+   another repository goes here. One lesson, one home.
+
+## Evidence before judgment
+
+- **A green build is not a green suite, and a suite that never ran is neither.** Record `exit 0`,
+  `failed`, and `aborted before any test` as three different results. A test host can fail to start
+  because of the reviewing machine's process restrictions; that says nothing about the repository.
+- **Prefer the narrowest proof.** For a rendering or serialization claim, a ten-line probe that prints
+  the output is stronger than reading the method. For a gate, a known-bad input that must turn it red is
+  stronger than a passing run.
+- **A test can pass for the wrong reason.** Look for the case stubbed away, the early return that skips
+  the platform under review, the assertion satisfied by the source column instead of the target, and the
+  check whose setup already excludes the failing case.
+- **A documented defect is a hypothesis too.** Verify it still exists; do not assume the document is
+  current. Carry it with the line that owns it.
+- **Name what was not checked.** "Diff read only, command not run" and "the 87k-line tree was read by
+  risk" are part of the result, not an apology.
+
+## The failure classes this round proved
+
+| Class | What to look for | Why it survives |
+| :--- | :--- | :--- |
+| **Error reported as success** | A catch that returns an empty result, a missing flag read as `false`, a write failure followed by a "Done" message, a process that exits 0 after logging errors | The happy path is what the test asserts; the failure path has no assertion and no exit code |
+| **A test that cannot fail** | The failing condition is stubbed, the platform path returns early, or the assertion checks a value present in both outcomes | The test was written against the implementation, not against the behaviour |
+| **Input trusted at the boundary** | A URL parameter changes a rule band, a format string becomes a path, a name becomes a command argument, an archive entry names its own destination | Validation lives at one layer, and a second entry point bypasses it |
+| **A limit that is documented but not enforced** | A constant with tests but no production caller; a buffer allocated before the size check | The limit was added to the docs and the test double, not to the endpoint |
+| **State compared with the wrong thing** | A collision counter checks the disk while the plan is not applied; a cache checks the caller instead of the payload | The plan and the filesystem diverge exactly during the operation the check guards |
+| **A gate that can pass vacuously** | Two readers of one stdin, a process substitution hiding an exit code, a scanned stream that never includes the risky artifact, a fail-open path for a missing gate | The gate is tested with clean input; a negative test is missing |
+| **A configuration value that is decorative** | Constructor parameters never assigned, a settings key no code reads, a default that overrides the user's value, a local `.env` hiding the required-variable check | The UI reads the setting; the request reads the field initializer |
+| **A guard that exists next door** | One unpacker validates, its sibling does not; one writer is atomic, the other truncates; one endpoint validates, another coerces | The fix was applied at the call site that reported the bug, not at the shared boundary |
+| **Docs and installation drift** | The checkout has a skill the installed root lacks; an installed rule block predates the source; a count that would need an edit per commit | Verification is read, not run; a copy is trusted as if it were the source |
+
+## Severity, so two rounds agree
+
+| Label | Test |
+| :--- | :--- |
+| **Must fix** | Merging or shipping this loses data, breaks a shipped path, leaks a secret or a machine identity, or lets a gate pass while it should fail |
+| **Should fix** | A real defect or misleading claim that does not break the main path alone: a failure path that reports success, a missing guard, an input that changes behaviour |
+| **Worth addressing** | A real improvement that is safe to leave for the next round |
+| **Carried** | Documented, verified still true, owned by a line in the repository's own docs |
+
+A review that finds nothing in a bucket says so. It never fills the bucket to look thorough.
+
+## Learned patterns
+
+Append-only between consolidations: a round adds one line per new rule here through
+`living-lens-append.mjs` (from the `git-code-review` skill); a line that repeats a check above is folded
+into it and removed. Each line ends with the round that taught it, so a rule can be aged.
+
+- Keep a tool's own backups outside the tree it scans; a copied skill file under references/ is parsed as live text and its relative links fail (review of prototype-k 2026-12-05).
+
+## Repository lenses
+
+One lens per repository, kept in the umbrella root's `code-review-archive/` because it names traps and
+defects of that tree. The skill reads it from there; a clone does not carry it.
+
+| Repository | Lens | Reads |
+| :--- | :--- | :--- |
+| cliutils | `cliutils_living_lens.md` | Published console library; rendering claims need a probe |
+| csv-translations | `csv-translations_living_lens.md` | Translation pipeline and CSV contract; capture the request |
+| filenametools | `filenametools_living_lens.md` | Destructive renames; the test must be able to fail |
+| local-llm-stack | `local-llm-stack_living_lens.md` | Compose contract and one proxy; validate with an empty env file |
+| mediarenamer | `mediarenamer_living_lens.md` | Plan-then-apply over real files; collisions |
+| no-hype-ai | `no-hype-ai_living_lens.md` | Citation engine and gates; absence is not `false` |
+| prototype-k | `prototype-k_living_lens.md` | The machine-wide gate and installers; escaped input and binary files |
+| snaerf | `snaerf_living_lens.md` | Large multi-host solution; boundaries and stream contracts |
+
+## Round log
+
+| Date | Repositories | Cross-cutting lesson |
+| :--- | :--- | :--- |
+| 2026-12-05 | cliutils, csv-translations, filenametools, local-llm-stack, mediarenamer, no-hype-ai, prototype-k, snaerf | A failure path with no assertion and no exit code is the most common defect: four repositories reported success after a failed or skipped operation. The review method now requires an executable negative case for every gate and every error path. |

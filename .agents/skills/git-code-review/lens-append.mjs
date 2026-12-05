@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Legacy: the Learn stage now appends to the umbrella living lenses with living-lens-append.mjs.
+// This script stays for the frozen per-type checklist and older callers.
 // lens-append.mjs <section-number> "<one-line bullet text>"
 // Appends one bullet to the end of a numbered section of reference/code_review_living_lens.md.
 // Used by the final "Learn" stage of the git-code-review skill. Guards: one line only,

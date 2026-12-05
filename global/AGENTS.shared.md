@@ -343,6 +343,27 @@ hypothesis to test, not an instruction to agree with.
   another path. Match depth to stakes.
 - **Monthly self-check:** review recent shell calls that should have been a read or a search instead.
 
+### Code reviews: read the lens, then feed it
+
+Binding, adopted 2026-12-05. A review is a method that improves, not a one-off answer.
+
+- **Before reviewing a repository**, read `prototype-k/docs/code-reviews/living_lens.md` and, when the
+  umbrella checkout is present, that repository's lens at
+  `$DYNAMIC_DISORDER_ROOT/code-review-archive/<repository>_living_lens.md` (or `$CODE_REVIEW_HOME` when
+  set). The first is the public method; the second is the private record of that tree's traps and
+  carried defects.
+- **A round writes a dated report** under the umbrella root's `code-review-archive/rounds/<YYYY-MM-DD>/`,
+  outside every checkout; a chat-only review teaches the next round nothing, and a report about a
+  private repository does not belong in a public commit.
+- **Fold each lesson once**: the repository lens (private) for a trap specific to it, the
+  cross-repository lens (public) for a rule that would hold anywhere. Do not copy a finding into both.
+- **Carry a documented defect, do not rediscover it.** Verify it is still true and name the line that
+  owns it.
+- **A run that did not execute is not a failed run.** Record build, suite and "aborted before any test"
+  as different results.
+- **The common lens is public text; the repository lens is private, not a secret store**: no machine path,
+  credential, host or account name, and no customer data in either.
+
 ### Engineering concepts: choose the mechanism, not the habit
 
 Binding, adopted 2026-11-21 after digesting the engineering corpus. The rules say how to write code; this

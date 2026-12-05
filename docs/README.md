@@ -9,6 +9,7 @@ document applies to them, and a session that needs to know what is already writt
 | :--- | :--- | :--- |
 | [`agents/`](agents/README.md) | The four source specs for authoring an agent skill: `SKILL.md` structure, the skill `README.md` style, why skill logic is `.mjs`, and which work belongs in a script | Writing or revising a skill under `.agents/skills/` |
 | [`plans/`](plans/README.md) | Dated plans for changing this repository's structure, with their decisions and verification | Before moving files or changing what this checkout is for |
+| [`code-reviews/`](code-reviews/README.md) | The cross-repository review method and the living lens. The per-repository lenses and the dated reports are outside every checkout, in the umbrella root's `code-review-archive/` | Before reviewing a repository, and after a round to record what it learned |
 
 A folder joins this table when it carries a `README.md` of its own; the row says who reads it rather than
 restating its contents.
