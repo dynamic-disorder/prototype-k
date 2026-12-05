@@ -7,8 +7,8 @@
  *   <repo>/dsh/dsh_profile_patch.yaml  ->  <dsh home>/profiles/<profile>/cordis.patch.yml
  *
  * Only the entries named in the template are touched, matched by `id`. Every other entry in the
- * patch file — the `ui-*` rows the desktop app writes, and anything hand-written — is carried
- * through byte-for-byte, because the app rewrites that file through a comment-preserving YAML AST
+ * patch file — the `ui-*` rows a client writes, and anything hand-written — is carried
+ * through byte-for-byte, because a client rewrites that file through a comment-preserving YAML AST
  * and owns only the entry it edited. This installer behaves the same way, so the two do not fight.
  *
  * Two values are probed rather than declared, because they are machine facts:
@@ -34,7 +34,7 @@
  *
  * Environment:
  *   DSH_HOME      overrides ~/.dsh
- *   DSH_PROFILE   overrides the profile id (default: desktop)
+ *   DSH_PROFILE   overrides the profile id (default: web)
  *   DSH_LOCAL_CONTEXT_WINDOW  overrides the template's local context bound
  */
 import fs from 'node:fs';
@@ -54,7 +54,7 @@ function usage() {
       '  (no option)  check the profile patch against dsh/dsh_profile_patch.yaml\n' +
       '  --check      the same check, named explicitly so the rule and the script agree\n' +
       '  --write      render the template into the profile patch\n' +
-      '  --profile    profile id to render (default: $DSH_PROFILE or desktop)\n' +
+      '  --profile    profile id to render (default: $DSH_PROFILE or web)\n' +
       '  --dsh-home   DSH home to use (default: $DSH_HOME or ~/.dsh)\n' +
       '\n' +
       'Environment:\n' +
@@ -85,7 +85,7 @@ if (unknown.length > 0) {
 
 const mode = argv.includes('--write') ? 'write' : 'check';
 const dshHome = optionValue('--dsh-home') ?? process.env.DSH_HOME ?? path.join(os.homedir(), '.dsh');
-const profile = optionValue('--profile') ?? process.env.DSH_PROFILE ?? 'desktop';
+const profile = optionValue('--profile') ?? process.env.DSH_PROFILE ?? 'web';
 const patchPath = path.join(dshHome, 'profiles', profile, 'cordis.patch.yml');
 
 const MODEL_TOKEN = '{{localModels}}';
