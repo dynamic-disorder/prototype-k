@@ -27,7 +27,14 @@ const skipped = new Set([
   'import-cc-generic-configuration-and-adapt',
   'test-results',
 ]);
-const textExtensions = new Set(['.md', '.mjs', '.js', '.sh', '.json', '.txt']);
+// A skill tree holds images, PDFs and archives as fixtures. They are recognised by extension or by a
+// NUL byte; everything else is read as text, so a stray `.html`, `.ps1` or `.py` is no longer outside
+// the leftover and machine-identifier checks.
+const binaryExtensions = new Set([
+  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.bmp', '.tif', '.tiff',
+  '.pdf', '.zip', '.gz', '.tgz', '.7z', '.woff', '.woff2', '.ttf', '.otf',
+  '.mp3', '.wav', '.ogg', '.mp4', '.webm', '.dll', '.exe', '.so', '.dylib', '.bin',
+]);
 const target = process.argv[2] ? path.resolve(root, process.argv[2]) : skillsDir;
 
 if (!fs.existsSync(target)) {
@@ -57,9 +64,11 @@ let skills = 0;
 
 for (const file of walk(target)) {
   const extension = path.extname(file).toLowerCase();
-  if (!textExtensions.has(extension)) continue;
+  if (binaryExtensions.has(extension)) continue;
+  const buffer = fs.readFileSync(file);
+  if (buffer.subarray(0, 8192).includes(0)) continue;
   const relative = path.relative(root, file).split(path.sep).join('/');
-  const text = fs.readFileSync(file, 'utf8');
+  const text = buffer.toString('utf8');
   files += 1;
 
   if (path.basename(file) === 'SKILL.md') {

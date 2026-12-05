@@ -197,14 +197,29 @@ test('composeAgentsMd_SharedAndStyle_OneFileWithOneBlankLine', () => {
 });
 
 test('findLeaks_ProfilePath_ReportsTheLineAndRule', () => {
-  // Given: text whose third line carries a Windows profile path
-  const text = 'first\nsecond\nC:\\Users\\someone\\code\n';
+  // Given: text whose third line carries a Windows profile path (assembled so this fixture does not
+  // itself trip the gate it tests)
+  const backslash = String.fromCharCode(92);
+  const text = `first\nsecond\nC:${backslash}Users${backslash}someone${backslash}code\n`;
 
   // When: the text is scanned
   const findings = findLeaks(text);
 
   // Then: the third line is reported under the profile rule, and the match is not returned
   assert.deepEqual(findings, [{ line: 3, rule: 'windows-profile' }]);
+});
+
+test('findLeaks_EscapedProfilePath_ReportsItToo', () => {
+  // Given: a profile path inside a JSON or JavaScript string, where every separator is doubled
+  const backslash = String.fromCharCode(92);
+  const doubled = backslash + backslash;
+  const text = `{"root": "C:${doubled}Users${doubled}someone${doubled}code"}\n`;
+
+  // When: the text is scanned
+  const findings = findLeaks(text);
+
+  // Then: the doubled form is a leak, not an exemption
+  assert.deepEqual(findings, [{ line: 1, rule: 'windows-profile' }]);
 });
 
 test('findLeaks_ProfileVariable_Passes', () => {

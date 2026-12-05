@@ -96,12 +96,12 @@ export const MANIFEST_NAME = 'MANIFEST.json';
  * export can check a tree it is about to write, without shelling out to the gate.
  */
 export const LEAK_PATTERNS = [
-  { rule: 'windows-profile', re: /[A-Za-z]:[\\/]Users[\\/]/ },
+  { rule: 'windows-profile', re: /[A-Za-z]:[\\/]+Users[\\/]/ },
   { rule: 'windows-profile-msys', re: /\/[a-z]\/Users\// },
   { rule: 'mounted-volume', re: /\/mnt\/([a-z]\/[A-Za-z]|[^/\s]*([0-9]|-)|[A-Z]{2,})/ },
   { rule: 'posix-home', re: /\/home\/[a-z]/ },
   { rule: 'mounted-drive-tree', re: /(^|[\s("'])\/[a-z]\/[A-Za-z]/ },
-  { rule: 'drive-checkout', re: /[A-Za-z]:[\\/](code|src|dev|repos|projects|GitHub)[\\/]/ },
+  { rule: 'drive-checkout', re: /[A-Za-z]:[\\/]+(code|src|dev|repos|projects|GitHub)[\\/]/ },
 ];
 
 /** The one bundled file that carries the leak patterns themselves; it is exempt from its own scan. */

@@ -315,8 +315,11 @@ export function mergePatch(text, wanted) {
     pending.delete(block.id);
     let head = 0;
     while (head < block.lines.length && /^\s*(#.*)?$/.test(block.lines[head])) head += 1;
+    // Keep the block's trailing blank and comment-only lines. A comment placed between two entries
+    // belongs to the first block as a suffix; stripping only blank lines dropped it whenever the
+    // preceding entry was rewritten.
     let tail = block.lines.length;
-    while (tail > head && block.lines[tail - 1].trim() === '') tail -= 1;
+    while (tail > head && /^\s*(#.*)?$/.test(block.lines[tail - 1])) tail -= 1;
     out.push(
       ...block.lines.slice(0, head),
       ...formatYaml([target]).split('\n').slice(0, -1),

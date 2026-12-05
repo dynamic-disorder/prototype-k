@@ -307,6 +307,16 @@ if ((counts.incomplete ?? 0) > 0) {
   process.exit(1);
 }
 
+// A conflict is a real file or directory where a link belongs: `--write` leaves it untouched, so the
+// machine is not installed. Exit 1 instead of reporting success over a stale or missing skill.
+if (mode !== 'remove' && (counts.conflict ?? 0) > 0) {
+  process.stdout.write(
+    '\nA real file or directory occupies a link destination; the installer left it unchanged.\n' +
+      'Move it aside, then run this with --write.\n',
+  );
+  process.exit(1);
+}
+
 if (mode === 'check') {
   const failed = (counts.missing ?? 0) + (counts.stale ?? 0) + (counts.conflict ?? 0);
   if (failed > 0) {

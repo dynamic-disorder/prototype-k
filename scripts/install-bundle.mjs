@@ -249,7 +249,9 @@ function hooksPathStatus() {
     current = '';
   }
   if (current === want) return { ok: true, status: want };
-  if (current !== '') return { ok: true, status: `foreign, left alone: ${current}` };
+  // A foreign core.hooksPath points at another gate (a dotfiles hooks directory, say). Leave it
+  // alone, but do not call the machine installed: the gate this bundle ships is not running.
+  if (current !== '') return { ok: false, status: `foreign, left alone: ${current}` };
   if (mode === 'write') {
     try {
       execFileSync('git', ['config', '--global', 'core.hooksPath', want], { stdio: 'ignore' });

@@ -138,6 +138,8 @@ test("records the executable of an engine found on PATH", () => {
 });
 
 test("lists the standard install folder for each platform", () => {
+  // Assembled from parts: a literal profile path in a fixture is a machine path by the gate's rule.
+  const profile = path.win32.join("C:\\", "Users", "me");
   const windows = installCandidates({
     platform: "win32",
     env: {
@@ -145,12 +147,12 @@ test("lists the standard install folder for each platform", () => {
       "ProgramFiles(x86)": "D:\\Apps32",
       LOCALAPPDATA: "D:\\Local",
       ProgramData: "C:\\ProgramData",
-      USERPROFILE: "C:\\Users\\me",
+      USERPROFILE: profile,
     },
   });
   assert.ok(windows.includes(path.win32.join("D:\\Apps", "Tesseract-OCR", "tesseract.exe")));
   assert.ok(windows.includes(path.win32.join("D:\\Local", "Programs", "Tesseract-OCR", "tesseract.exe")));
-  assert.ok(windows.includes(path.win32.join("C:\\Users\\me\\scoop", "shims", "tesseract.exe")));
+  assert.ok(windows.includes(path.win32.join(profile, "scoop", "shims", "tesseract.exe")));
   assert.ok(windows.every((candidate) => candidate.endsWith("tesseract.exe")));
 
   assert.deepEqual(installCandidates({ platform: "darwin", env: {} }), [

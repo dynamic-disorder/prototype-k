@@ -99,6 +99,13 @@ test('a comment above an entry survives a rewrite of that entry', () => {
   assert.match(merged, /y: 3/);
 });
 
+test('a comment above the next entry survives a rewrite of the preceding entry', () => {
+  const text = '- id: a\n  config:\n    x: 1\n# keep me\n- id: b\n  config:\n    y: 2\n';
+  const merged = mergePatch(text, [{ id: 'a', config: { x: 9 } }]);
+  assert.match(merged, /# keep me/);
+  assert.match(merged, /x: 9/);
+});
+
 test('merge leaves the document ending in exactly one newline', () => {
   const merged = mergePatch(`${SAMPLE}\n\n`, [{ id: 'llm-pi-ai', config: {} }]);
   assert.ok(merged.endsWith('\n'));

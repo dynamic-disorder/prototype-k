@@ -15,6 +15,7 @@
 #   bash scripts/scan-publication-leaks.sh            # staged changes (the pre-commit gate)
 #   bash scripts/scan-publication-leaks.sh --diff     # unstaged working tree
 #   bash scripts/scan-publication-leaks.sh --all      # every tracked file
+#   bash scripts/scan-publication-leaks.sh --message <file>   # one commit message (the commit-msg gate)
 #   bash scripts/scan-publication-leaks.sh --help
 # (through the machine-level link: bash ~/.agents/scripts/scan-publication-leaks.sh …)
 #
@@ -53,8 +54,10 @@ SELF=''
 # The anchored alternative keeps a URL from matching, since a URL has ":" before "//".
 # A plain word component (lowercase, no digit, no hyphen) is deliberately NOT matched: it is the
 # shape of an illustration, and flagging it would train the reader to ignore the gate.
+# One or more separators follow the drive colon: a path inside JSON, JavaScript, YAML or a PowerShell
+# string is written with a doubled backslash, and requiring exactly one let that form through.
 read -r -d '' FAIL_PATTERN <<'PATTERN' || true
-([A-Za-z]:[\\/]Users[\\/]|/[a-z]/Users/|/mnt/([a-z]/[A-Za-z]|[^/[:space:]]*([0-9]|-)|[A-Z]{2,})|/home/[a-z]|(^|[[:space:](["'])/[a-z]/[A-Za-z]|[A-Za-z]:[\\/](code|src|dev|repos|projects|GitHub)[\\/])
+([A-Za-z]:[\\/]+Users[\\/]|/[a-z]/Users/|/mnt/([a-z]/[A-Za-z]|[^/[:space:]]*([0-9]|-)|[A-Z]{2,})|/home/[a-z]|(^|[[:space:](["'])/[a-z]/[A-Za-z]|[A-Za-z]:[\\/]+(code|src|dev|repos|projects|GitHub)[\\/])
 PATTERN
 FAIL_PATTERN="${FAIL_PATTERN%$'\n'}"
 
@@ -72,6 +75,7 @@ Publication gate — scan for machine-specific identifiers before committing.
   bash scripts/scan-publication-leaks.sh            staged changes (default)
   bash scripts/scan-publication-leaks.sh --diff     unstaged working tree
   bash scripts/scan-publication-leaks.sh --all      every tracked file
+  bash scripts/scan-publication-leaks.sh --message <file>   one commit message
   bash scripts/scan-publication-leaks.sh --help
 
 Exit 0 = no FAIL hits, 1 = FAIL hits found, 2 = usage or environment error.
@@ -84,10 +88,23 @@ USAGE
 }
 
 mode='staged'
+message_file=''
 case "${1:-}" in
     --staged | '') mode='staged' ;;
     --diff) mode='diff' ;;
     --all) mode='all' ;;
+    --message)
+        mode='message'
+        message_file="${2:-}"
+        if [ -z "$message_file" ]; then
+            echo "error: --message needs a file" >&2
+            exit 2
+        fi
+        if [ ! -f "$message_file" ]; then
+            echo "error: no such message file: $message_file" >&2
+            exit 2
+        fi
+        ;;
     -h | --help) usage; exit 0 ;;
     *) echo "error: unknown argument: $1" >&2; usage >&2; exit 2 ;;
 esac
@@ -135,13 +152,27 @@ report() {
     printf '%s\n' "$text" | sed 's/^/  line /'
 }
 
-# scan_diff <label> — added lines of a diff stream on stdin.
+# scan_diff <label> <diff text> — added lines of a captured diff.
+# The diff is carried in a variable, not on stdin: two `grep` substitutions used to read one stream,
+# so the first consumed it and the WARN tier was always empty. A failed `git diff` is an error, not an
+# empty stream that ends in PASS.
 scan_diff() {
-    local label="$1" failed warned
-    failed="$(grep -E '^\+' | grep -nE "$FAIL_PATTERN" || true)"
-    warned="$(grep -E '^\+' | grep -nE "$WARN_PATTERN" || true)"
+    local label="$1" diff="$2" failed warned
+    failed="$(printf '%s\n' "$diff" | grep -E '^\+' | grep -nE "$FAIL_PATTERN" || true)"
+    warned="$(printf '%s\n' "$diff" | grep -E '^\+' | grep -nE "$WARN_PATTERN" || true)"
     report "$label FAIL — rewrite before committing:" "$failed"
     report "$label WARN — drive-letter path, review:" "$warned"
+    fails=$((fails + $(count "$failed")))
+    warns=$((warns + $(count "$warned")))
+}
+
+# scan_message <file> — every line of a commit message.
+scan_message() {
+    local file="$1" failed warned
+    failed="$(grep -nE "$FAIL_PATTERN" -- "$file" 2>/dev/null || true)"
+    warned="$(grep -nE "$WARN_PATTERN" -- "$file" 2>/dev/null || true)"
+    report 'commit message FAIL — rewrite before committing:' "$failed"
+    report 'commit message WARN — drive-letter path, review:' "$warned"
     fails=$((fails + $(count "$failed")))
     warns=$((warns + $(count "$warned")))
 }
@@ -153,15 +184,36 @@ case "$mode" in
             exit 0
         fi
         scanned=$(git diff --cached --name-only "${scan_path[@]}" | grep -c . || true)
-        scan_diff 'staged changes:' < <(git diff --cached -U0 "${scan_path[@]}")
+        if ! diff="$(git diff --cached -U0 "${scan_path[@]}")"; then
+            echo 'error: git diff --cached failed — nothing was scanned' >&2
+            exit 2
+        fi
+        scan_diff 'staged changes:' "$diff"
         ;;
     diff)
         scanned=$(git diff --name-only "${scan_path[@]}" | grep -c . || true)
-        scan_diff 'working tree (unstaged):' < <(git diff -U0 "${scan_path[@]}")
+        if ! diff="$(git diff -U0 "${scan_path[@]}")"; then
+            echo 'error: git diff failed — nothing was scanned' >&2
+            exit 2
+        fi
+        scan_diff 'working tree (unstaged):' "$diff"
+        ;;
+    message)
+        scanned=1
+        scan_message "$message_file"
         ;;
     all)
+        skipped=0
         while IFS= read -r file; do
             [ -n "$SELF" ] && [ "$file" = "$SELF" ] && continue
+            # A binary file has no lines to quote and `grep` reports only its name; the text pattern
+            # then matches arbitrary bytes (a PDF font table matched the mount alternative). Skip it
+            # by name instead of failing the sweep on a file no one can rewrite.
+            if ! grep -Iq . -- "$file" 2>/dev/null; then
+                skipped=$((skipped + 1))
+                printf 'skip binary or empty: %s\n' "$file"
+                continue
+            fi
             scanned=$((scanned + 1))
             failed="$(grep -nE "$FAIL_PATTERN" -- "$file" 2>/dev/null || true)"
             warned="$(grep -nE "$WARN_PATTERN" -- "$file" 2>/dev/null || true)"

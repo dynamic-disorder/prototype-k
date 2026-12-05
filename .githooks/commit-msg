@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Git commit-msg hook — the publication gate over the message itself.
+#
+# The rule covers files and commit messages alike, but a pre-commit hook never sees the message:
+# git writes it after the index gate has run. This hook receives the message file as `$1` and runs
+# the same scanner over it, so a profile path or an account name cannot enter a public commit
+# through its subject or body.
+#
+# Activated once per machine through `git config --global core.hooksPath`, the same way as the
+# pre-commit hook; nothing is read from the repository being committed.
+
+set -u
+
+agents_home="${HOME:-${USERPROFILE:-}}"
+if [ -z "$agents_home" ]; then
+    echo "commit-msg: neither HOME nor USERPROFILE is set — cannot find the machine-level gate" >&2
+    exit 0
+fi
+
+scan="$agents_home/.agents/scripts/scan-publication-leaks.sh"
+if [ ! -f "$scan" ]; then
+    echo "commit-msg: publication gate not found at $scan — run: node scripts/install-global.mjs --write" >&2
+    exit 0
+fi
+
+if [ $# -lt 1 ] || [ ! -f "$1" ]; then
+    echo "commit-msg: git did not supply a message file — nothing was scanned" >&2
+    exit 0
+fi
+
+bash "$scan" --message "$1" || {
+    echo "commit-msg: publication gate failed — the message was not committed." >&2
+    exit 1
+}

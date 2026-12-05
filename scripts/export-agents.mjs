@@ -190,6 +190,14 @@ if (options.mode === 'check') {
     if (actualHash !== hash) changed.push(file);
   }
 
+  // The manifest lists the other files, so it is not in `hashes`; compare its text directly. A
+  // tampered manifest used to pass this check and was only refused later by the installer.
+  const manifestPath = path.join(target, MANIFEST_NAME);
+  if (fs.existsSync(manifestPath)) {
+    const actualManifest = fs.readFileSync(manifestPath, 'utf8');
+    if (actualManifest !== manifestText(hashes)) changed.push(MANIFEST_NAME);
+  }
+
   const drift = missing.length + extra.length + changed.length;
   if (drift > 0) {
     process.stdout.write(`export-agents: ${target} drifts from the checkout\n`);
@@ -211,7 +219,7 @@ for (const entry of entries) {
   const destination = path.join(staging, entry.bundle);
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.writeFileSync(destination, contentFor(entry));
-  if (entry.bundle.endsWith('.sh') || /^githooks\/pre-/.test(entry.bundle)) {
+  if (entry.bundle.endsWith('.sh') || /^githooks\//.test(entry.bundle)) {
     try {
       fs.chmodSync(destination, 0o755);
     } catch {

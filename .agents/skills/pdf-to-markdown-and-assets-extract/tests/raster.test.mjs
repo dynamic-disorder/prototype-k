@@ -102,6 +102,7 @@ test("reads a version printed to stderr", () => {
 });
 
 test("lists the standard install folder in renderer preference order", () => {
+  const profile = path.win32.join("C:\\", "Users", "me");
   const windows = rasterInstalls({
     platform: "win32",
     env: {
@@ -109,7 +110,7 @@ test("lists the standard install folder in renderer preference order", () => {
       "ProgramFiles(x86)": "D:\\Apps32",
       LOCALAPPDATA: "D:\\Local",
       ProgramData: "C:\\ProgramData",
-      USERPROFILE: "C:\\Users\\me",
+      USERPROFILE: profile,
     },
   });
   assert.ok(windows.includes(path.win32.join("C:\\ProgramData", "chocolatey", "bin", "pdftoppm.exe")));
