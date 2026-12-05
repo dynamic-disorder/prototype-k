@@ -74,6 +74,7 @@ Append-only between consolidations: a round adds one line per new rule here thro
 into it and removed. Each line ends with the round that taught it, so a rule can be aged.
 
 - Keep a tool's own backups outside the tree it scans; a copied skill file under references/ is parsed as live text and its relative links fail (review of prototype-k 2026-12-05).
+- A change made only to close review findings is verified against the failure it cites and recorded in the round's status file; it is not put through another full review round (owner rule, 2026-12-05).
 
 ## Repository lenses
 
