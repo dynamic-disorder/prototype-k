@@ -17,10 +17,10 @@
  *     pulled would put a row in the picker that answers 404)
  *   - the vision model, the first installed entry of `visionModels`
  *
- * The context window is not probed — the server does not report it — so it is declared in the
- * template as `localContextWindow` and stamped on every local model, because the harness would
- * otherwise assume a default far larger than the server can hold. `DSH_LOCAL_CONTEXT_WINDOW`
- * overrides it on a machine that runs a different `OLLAMA_CONTEXT_LENGTH`.
+ * The context window is not probed — the server does not report it — so each local model may declare
+ * its own, and `localContextWindow` is the fallback, because the harness would otherwise assume a
+ * default far larger than the server can hold. `DSH_LOCAL_CONTEXT_WINDOW` overrides the fallback on
+ * a machine that runs a different `OLLAMA_CONTEXT_LENGTH`.
  *
  * A machine with no Ollama gets the DeepSeek tiers only: the provider and vision entries are left
  * alone and reported as skipped, never written half-configured. That stops holding once the default
@@ -165,8 +165,17 @@ if (!Number.isInteger(localContextWindow) || localContextWindow <= 0) {
   process.exit(2);
 }
 const localModels = (template.localModels ?? [])
-  .filter((id) => ollama.names.has(id))
-  .map((id) => ({ id, name: id, contextWindow: localContextWindow }));
+  .map((entry) => (typeof entry === 'string' ? { id: entry } : entry))
+  .filter((entry) => ollama.names.has(entry.id))
+  .map((entry) => {
+    const model = {
+      id: entry.id,
+      name: entry.id,
+      contextWindow: entry.contextWindow ?? localContextWindow,
+    };
+    if (entry.maxTokens !== undefined) model.maxTokens = entry.maxTokens;
+    return model;
+  });
 const visionModel = (template.visionModels ?? []).find((id) => ollama.names.has(id)) ?? null;
 
 const skipped = [];

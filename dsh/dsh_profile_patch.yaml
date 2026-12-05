@@ -24,17 +24,24 @@
 
 # The local tier the model picker offers, in the order it should be tried. A model listed here but
 # not installed is simply not declared — declaring it would put a row in the picker that answers 404.
+# A window and an output cap are per model; `localContextWindow` is the fallback for one that does
+# not state its own.
 localModels:
-  - qwen3.8:27b
-  - gemma4:12b
-  - qwen3.5:9b
-  - bonsai-2:9b
+  - id: qwen3.5:9b
+    contextWindow: 16384
+  - id: qwen3.8:27b
+    contextWindow: 32768
+    maxTokens: 8192
+  - id: gemma4:12b
+    contextWindow: 32768
+    maxTokens: 8192
+  - id: bonsai-2:9b
 
-# The window stamped on every local model above. It is a bound, not the service setting: it must not
-# exceed the machine's OLLAMA_CONTEXT_LENGTH, or the harness sends a prompt the server truncates and
-# the loss is silent. Under-stating costs budget; over-stating loses text. A machine that runs a
-# different bound sets DSH_LOCAL_CONTEXT_WINDOW, and the renderer uses it instead.
-localContextWindow: 16384
+# The fallback window for a local model that does not state its own. It is a bound, not the service
+# setting: it must not exceed the machine's OLLAMA_CONTEXT_LENGTH, or the harness sends a prompt the
+# server truncates and the loss is silent. Under-stating costs budget; over-stating loses text. Both
+# machines serve 32768; DSH_LOCAL_CONTEXT_WINDOW overrides this fallback, not the per-model values.
+localContextWindow: 32768
 
 patches:
   # The providers map is declared in FULL, so the entry is a complete statement of what the picker
@@ -58,17 +65,27 @@ patches:
           api: openai-completions
           baseURL: http://127.0.0.1:11434/v1
           models: "{{localModels}}"
+        # Capacities are what the Gemini route serves. A model left without them falls back to the
+        # adapter default, which is larger than the endpoint accepts, so the turn stops at the limit.
         google:
           apiKeyEnv: GEMINI_API_KEY
           models:
             - id: gemini-3.5-flash
               name: Gemini 3.5 Flash
+              contextWindow: 338304
+              maxTokens: 32768
             - id: gemini-3.1-pro
               name: Gemini 3.1 Pro
+              contextWindow: 278304
+              maxTokens: 32768
             - id: gemini-3.8-flash
               name: Gemini 3.8 Flash
+              contextWindow: 338304
+              maxTokens: 32768
             - id: gemini-3.5-flash-lite
               name: Gemini 3.5 Flash Lite
+              contextWindow: 338304
+              maxTokens: 32768
             - id: gemini-3.8-live
               name: Gemini 3.8 Live
             - id: gemini-3.5-transcribe
@@ -78,18 +95,16 @@ patches:
             - id: gemini-3.1-flash-image
               name: Gemini 3.1 Flash Image
 
-  # The session default. On 2026-11-15 the owner made the local 27B the default and this template
-  # mirrors it, so a fresh session starts on the machine at no per-turn cost. The trade is on
-  # record: that model did not hold its task in a long-preamble first turn (see the subagent gate
-  # note below), so a session that needs close reading should switch to a cloud tier first.
-  # `reasoningEffort` is left out because it is a cloud-tier knob and the app writes none for a
-  # local route. The model must be pulled on any machine that renders this; the installer stops
-  # instead of writing a default that answers 404.
+  # The session default. 2026-11-15: the local 27B was the default, so a fresh session started at no
+  # per-turn cost. 2026-12-05: the live profile defaults to the cloud tier and this template mirrors
+  # it; the local route stays declared, so a free default is one line here. Why the 27B made a weak
+  # default is on record below (the subagent gate note).
   - id: agent-default-model
     name: "@deepseek-ai/dsh-agent-default-model"
     config:
-      provider: ollama
-      model: qwen3.8:27b
+      provider: deepseek-official
+      model: deepseek-flash
+      reasoningEffort: high
 
   # Subagent delegation is refused until this entry authorizes a route: with no policy recorded, a
   # child may only reuse the parent's own route. The shipped default is `enabled: false`, which is
