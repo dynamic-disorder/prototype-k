@@ -205,6 +205,10 @@ review into an archaeology exercise, and one that never commits leaves a working
   `git ls-remote origin main` and report who actually pushed, instead of claiming it.
 - A direct instruction to commit overrides the draft step for that batch, and only for that batch: it carries
   the push with it, under the same limits.
+- **A push is fire-and-forget.** Record the run's id (`gh run list --limit 1 --json databaseId`) and start the next
+  task; never block on `gh run watch`, and never tell a person to watch it either. A failure arrives as a
+  notification from the repository — the workflow mails the operator when a run goes red — so waiting buys nothing a
+  mailbox does not. Only a red result interrupts, and it is read when it lands.
 
 ### Credentials: never read the credential file
 
