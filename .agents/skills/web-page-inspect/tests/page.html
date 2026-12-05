@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>inspect fixture</title>
+  <style>
+    #box { position: absolute; left: 10px; top: 20px; width: 120px; height: 40px; background: #333; }
+    #toggle { position: absolute; left: 10px; top: 80px; }
+    #target { position: absolute; left: 10px; top: 120px; margin: 0; }
+  </style>
+</head>
+<body>
+  <div id="box">box</div>
+  <button id="toggle" type="button">toggle</button>
+  <p id="target">before</p>
+  <script>
+    console.log('fixture loaded');
+    document.getElementById('toggle').addEventListener('click', () => {
+      document.getElementById('target').textContent = 'clicked';
+    });
+  </script>
+</body>
+</html>

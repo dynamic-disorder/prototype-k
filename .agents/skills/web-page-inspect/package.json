@@ -1,0 +1,13 @@
+{
+  "name": "web-page-inspect",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Open a page in the machine's Chromium, act on it, measure it, and print one JSON report.",
+  "scripts": {
+    "test": "node scripts/run-unit-tests.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.65.0"
+  }
+}

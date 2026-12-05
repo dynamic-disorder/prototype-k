@@ -1,0 +1,32 @@
+INSTALL: web-page-inspect
+Open a web page, act on it, measure it and save a screenshot, all in one command.
+You need: Node.js 20+, one Chromium-based browser, and permission to install a package.
+Run each command in Git Bash (Windows) or a terminal (macOS/Linux). Replace nothing: the paths are literal.
+
+1. Check Node.js 20 or newer.
+   node -v
+   Check: prints v20 or higher.
+   If missing or older: install Node LTS from https://nodejs.org, open a new terminal, run the check again.
+
+2. Go to the skill folder.
+   cd ~/.agents/skills/web-page-inspect
+   Check: pwd prints a path ending in /skills/web-page-inspect.
+   If the folder does not exist: copy the skill folder you received to ~/.agents/skills/ first.
+
+3. Install the package.
+   npm install
+   Check: the last line says "added 1 package" or "up to date".
+   This installs playwright-core only. No browser is downloaded.
+
+4. Check that a browser is available.
+   node scripts/inspect.mjs --url about:blank
+   Check: prints JSON with "url": "about:blank" and exits without an error.
+   If it fails with "no Chromium, Chrome or Edge was found": install Chrome, Chromium or Edge,
+   or set CHROMIUM_PATH to the browser executable and run the check again.
+
+5. Run the skill tests.
+   npm test
+   Check: "fail 0". The browser tests skip themselves when no browser is installed.
+
+Done. Start with: /web-page-inspect
+Stuck at any step? Report the step number and the exact error text.
