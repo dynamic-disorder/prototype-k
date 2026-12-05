@@ -22,6 +22,9 @@
  * default far larger than the server can hold. `DSH_LOCAL_CONTEXT_WINDOW` overrides the fallback on
  * a machine that runs a different `OLLAMA_CONTEXT_LENGTH`.
  *
+ * A profile that does not exist is refused rather than created: a missing target is a typo or an
+ * uninstalled app, and a lone patch file there would make a profile that cannot boot.
+ *
  * A machine with no Ollama gets the DeepSeek tiers only: the provider and vision entries are left
  * alone and reported as skipped, never written half-configured. That stops holding once the default
  * route is local — the installer then refuses, because a default that is not pulled answers 404 on
@@ -86,7 +89,15 @@ if (unknown.length > 0) {
 const mode = argv.includes('--write') ? 'write' : 'check';
 const dshHome = optionValue('--dsh-home') ?? process.env.DSH_HOME ?? path.join(os.homedir(), '.dsh');
 const profile = optionValue('--profile') ?? process.env.DSH_PROFILE ?? 'web';
-const patchPath = path.join(dshHome, 'profiles', profile, 'cordis.patch.yml');
+const profilesHome = path.join(dshHome, 'profiles');
+if (!fs.existsSync(path.join(profilesHome, profile))) {
+  process.stderr.write(
+    `profile "${profile}" not found under ${profilesHome} — create it with ` +
+      `\`dsh ${profile} --from-default-profile web\`, or pass --profile <id>\n`,
+  );
+  process.exit(2);
+}
+const patchPath = path.join(profilesHome, profile, 'cordis.patch.yml');
 
 const MODEL_TOKEN = '{{localModels}}';
 const VISION_TOKEN = '{{visionModel}}';
