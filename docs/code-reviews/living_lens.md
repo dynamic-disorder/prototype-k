@@ -76,6 +76,7 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 - Keep a tool's own backups outside the tree it scans; a copied skill file under references/ is parsed as live text and its relative links fail (review of prototype-k 2026-12-05).
 - A change made only to close review findings is verified against the failure it cites and recorded in the round's status file; it is not put through another full review round (owner rule, 2026-12-05).
 - A fix that changes a contract (a cache key, a rotated log file, a scanner's input) must have its consumers checked in the same round (review 2026-12-05).
+- Before calling a suite un-runnable, retry with the build output outside the checkout: that one change turned four 'cannot run' verdicts into a red suite whose failures were real, so a probe is never the last word (review 2026-12-05).
 
 ## Repository lenses
 
