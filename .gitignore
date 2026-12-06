@@ -15,6 +15,9 @@ local_user_files/*
 temp_task_progress.txt
 launchSettings.json
 
+# Git worktrees for separate change sets (docs/git-version-control-strategy.md).
+.worktrees/
+
 # Agent configuration: ignore the *contents* of every .agents/ directory, then re-include the shared
 # layer. `**/.agents/*` rather than `.agents/` is deliberate: git cannot re-include a file whose parent
 # directory is excluded, so the directory stays un-ignored and only its contents are ignored. The

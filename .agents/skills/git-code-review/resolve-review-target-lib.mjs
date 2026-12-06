@@ -13,7 +13,7 @@
 import { format } from 'node:util';
 
 const DEFAULT_REPO = 'CompanyOrOrganizationName/product_name';
-const DEFAULT_BASE_BRANCH = 'develop';
+const DEFAULT_BASE_BRANCH = 'main';
 const WHITESPACE = '[ \\t\\n\\r\\f\\v]';
 const LEADING_WS_RE = new RegExp(`^${WHITESPACE}+`);
 const FIRST_TOKEN_RE = new RegExp(`^[^ \\t\\n\\r\\f\\v]*`);
@@ -227,6 +227,9 @@ export function resolveReviewTarget(rawInput, env, deps) {
   if (kind !== 'pr') prNumber = okOr(gh(prForBranchArgs(branch, repo)), '');
 
   const diff = git(['diff', '--name-only', `origin/${baseBranch}...${diffRef}`], 'inherit');
+  if (diff.status !== 0) {
+    return fail(`cannot diff 'origin/${baseBranch}...${diffRef}': the base branch is missing. Fetch it, or set origin/HEAD to the remote's default.`);
+  }
   const changedFiles = stripTrailingNewlines(filterChangedFiles(diff.stdout));
 
   // Branch names often omit the ticket: fall back to the PR title and body.

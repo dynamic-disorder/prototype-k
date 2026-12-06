@@ -64,9 +64,9 @@ test('repoParts splits owner and name', () => {
   assert.deepEqual(repoParts('solo'), { owner: 'solo', name: 'solo' });
 });
 
-test('baseBranchFrom falls back to develop when symbolic-ref fails', () => {
+test('baseBranchFrom falls back to main when symbolic-ref fails', () => {
   assert.equal(baseBranchFrom(ok('refs/remotes/origin/main\n')), 'main');
-  assert.equal(baseBranchFrom(failed(128)), 'develop');
+  assert.equal(baseBranchFrom(failed(128)), 'main');
 });
 
 test('filterChangedFiles drops bundled assets and the pseudo-language generator', () => {
@@ -234,6 +234,23 @@ test('a failed branch fetch exits silently with the git status', () => {
   const deps = fakeDeps({ git: { ...GIT_BASE, 'fetch origin nope/branch': failed(128) } });
   // When/Then: no stdout, status 128
   assert.deepEqual(resolveReviewTarget('nope/branch', NO_ENV, deps), { stdout: '', stderr: '', code: 128 });
+});
+
+test('a failed base diff exits instead of reviewing an empty change set', () => {
+  // Given: origin/HEAD is missing and origin/main does not exist locally
+  const deps = fakeDeps({
+    git: {
+      ...GIT_BASE,
+      'symbolic-ref refs/remotes/origin/HEAD': failed(128),
+      'diff --name-only origin/main...HEAD': failed(128),
+    },
+  });
+  // When: resolving the current branch
+  const r = resolveReviewTarget('.', NO_ENV, deps);
+  // Then: a clear error, no review fields
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /^ERROR: cannot diff 'origin\/main\.\.\.HEAD'/);
+  assert.equal(r.stdout, '');
 });
 
 

@@ -33,7 +33,7 @@ Two living lens files carry what earlier rounds learned: `<umbrella>/docs/code-r
 ## Input
 
 `<input>` = `[<target>] [instructions]`.
-- **Target** (first token): PR URL or number, branch name (contains `/`), issue id (`ABC-1234`), `.` (the currently checked-out branch, diffed from local `HEAD`, so instructions can follow: `. high`), or omitted (same as `.`). Any other first token is rejected, never guessed. The base branch (`develop`) is never a valid target.
+- **Target** (first token): PR URL or number, branch name (contains `/`), issue id (`ABC-1234`), `.` (the currently checked-out branch, diffed from local `HEAD`, so instructions can follow: `. high`), or omitted (same as `.`). Any other first token is rejected, never guessed. The base branch (the remote's default — `main` in these repositories) is never a valid target. Review a local, unpushed branch with `.`; naming a branch fetches it from `origin`, so it must be pushed first.
 - **Instructions** (the rest) are honored as given: "review only", "no inline comments", "as reviewer", "self-review", "focus on the SQL".
 
 Defaults, so nobody has to repeat them:
@@ -49,6 +49,8 @@ Defaults, so nobody has to repeat them:
 | Question | What would a strict reviewer flag? Fix it before they see it. | Is this safe and correct to merge? |
 | Output | Chat report for the author. No inline comments unless asked. Open threads on the PR are resolved first with `git-code-review-resolve-feedbacks` (Workflow step 2). | Chat report, then inline comments after confirmation. |
 | Extra checks | PR description matches the final diff (offer `git-pr-description-write`). Verification section was actually executed. Unpushed or stray commits. Split advice if the PR bundles concerns. | All existing threads, resolved and unresolved, plus PR-level comments and review summaries (Workflow step 2), so nothing is duplicated or contradicted. Commits added since the last review round first. Per-finding status table on a re-review. Ticket requirements and scope creep. |
+
+**No-ticket mode.** When the repository has no issue tracker and no pull request, `own` is the normal path: the author decides the change set is ready to merge, the review runs on the local branch, and no inline comments are posted. The absence of a PR is not a missing input; do not ask for one.
 
 ## Living lenses
 
@@ -116,7 +118,7 @@ How the review itself is written (severity labels and the comment format are in 
 
 ## Workflow
 
-1. **Resolve the target.** Run it from inside the prototype-k checkout (`cd "$(git rev-parse --show-toplevel)"` first; elsewhere it exits with `fatal: not a git repository`): `node "$HOME/.agents/skills/git-code-review/resolve-review-target.mjs" "<input>"`. It emits `TARGET`, `EXTRA_INSTRUCTIONS`, `OWNERSHIP`, `PR_AUTHOR`, `OPEN_THREADS` (own PRs only), `CURRENT_BRANCH`, `ON_PR_BRANCH`, `TREE_DIRTY`, `NATURE`, `BASE_BRANCH`, `BRANCH`, `DIFF_REF`, `PR_NUMBER`, `TICKET_KEY`, `CHANGED_FILES`. If it exits with code 2 (`UNRECOGNIZED_TARGET`), stop: ask the user whether they meant to review the currently checked-out branch (name in the message) or mistyped a target. Re-run with `.` only after they confirm. If the current branch is the base branch (`develop`), it errors: relay it and stop.
+1. **Resolve the target.** Run it from inside the prototype-k checkout (`cd "$(git rev-parse --show-toplevel)"` first; elsewhere it exits with `fatal: not a git repository`): `node "$HOME/.agents/skills/git-code-review/resolve-review-target.mjs" "<input>"`. It emits `TARGET`, `EXTRA_INSTRUCTIONS`, `OWNERSHIP`, `PR_AUTHOR`, `OPEN_THREADS` (own PRs only), `CURRENT_BRANCH`, `ON_PR_BRANCH`, `TREE_DIRTY`, `NATURE`, `BASE_BRANCH`, `BRANCH`, `DIFF_REF`, `PR_NUMBER`, `TICKET_KEY`, `CHANGED_FILES`. If it exits with code 2 (`UNRECOGNIZED_TARGET`), stop: ask the user whether they meant to review the currently checked-out branch (name in the message) or mistyped a target. Re-run with `.` only after they confirm. If the current branch is the base branch (the remote's default — `main` here), it errors: relay it and stop.
    - For a issue id, first fetch context and pass any linked PR URL or branch as `TICKET_PR_URL` / `TICKET_BRANCH`. If none exists the script prints `NO_CODE_TARGET=1`: review the ticket only and skip steps 3-4.
    - **Abort** if the PR `state` is `MERGED` or `CLOSED`: say so and stop.
    - Never use `gh pr diff` (bundled assets can be 8 MB+). Use `git fetch` and `git diff` with path arguments.
@@ -156,7 +158,7 @@ How the review itself is written (severity labels and the comment format are in 
    Report at most **5** findings, never dropping a Blocking one, and keeping Should fix before Non-blocking.
 6. **Report in chat** (HTML only if the user asks), skimmable in 10 seconds:
    - **Header line:** `TARGET`, `OWNERSHIP`, `NATURE`, the `code_review_living_lens.md` sections applied, and whether the common and repository lenses were read.
-   - **Verdict** in one line: `Approve` (no open Blocking or Should fix finding; Worth addressing items never downgrade it, and findings fixed in a re-review count as closed) / `Approve after fixes` (Should fix findings, no Blocking: merge once the author fixes or answers each) / `Request changes` (only with a Blocking finding) / `Split into N PRs` (more than ~3 unrelated concerns bundled, or many Blocking findings; sequence by risk: convention and docs first, local changes next, anything writing to a shared environment last and gated), plus one bottom-line sentence. For `own`, phrase it as readiness: "ready", "fix N things first".
+   - **Verdict** in one line: `Approve` (no open Blocking or Should fix finding; Worth addressing items never downgrade it, and findings fixed in a re-review count as closed) / `Approve after fixes` (Should fix findings, no Blocking: merge once the author fixes or answers each) / `Request changes` (only with a Blocking finding) / `Split into N change sets` (more than ~3 unrelated concerns bundled, or many Blocking findings; sequence by risk: convention and docs first, local changes next, anything writing to a shared environment last and gated), plus one bottom-line sentence. For `own`, phrase it as readiness: "ready", "fix N things first".
    - **Must fix**, **Should fix**, **Worth addressing**, **Out of scope**: one line each. Fold the consequence of merging as-is into Must fix lines (e.g. "`RetryHandler.cs:42` ignores the cancellation token - cancelled jobs keep consuming worker threads"). **Good to see**: at most one line.
    - **Skipped findings**: one line per kind, omitted when 0 - `N covered by description: <topic> -> <ticket or section>` and `N already raised: <topic> -> <reviewer>`.
    - Existing threads whose bodies come back empty (e.g. the reviewer's own pending comments): do not assume a duplicate. Say they could not be read.
@@ -204,7 +206,7 @@ How the review itself is written (severity labels and the comment format are in 
 |---|---|
 | Branch or PR not found, no target and detached HEAD | Exit with a usage or error hint |
 | First token not a target (exit 2) | Fail fast, ask whether the current branch was meant, wait for the answer |
-| Target (or current branch) is the base branch `develop` | Refuse: nothing to review against itself |
+| Target (or current branch) is the base branch (`main` here; the remote's default elsewhere) | Refuse: nothing to review against itself |
 | PR merged or closed | Abort: no report, no comments |
 | No ticket | Continue without ticket context and say in the bottom line that requirements were not checked. Do not fall back to `curl` |
 | `NATURE` has no matching type | Skip that lens |

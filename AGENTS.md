@@ -29,6 +29,20 @@ verifies in its own repository.
 - **Match on-disk path case exactly** in every `ProjectReference` / `Include` a template produces — wrong-case paths are silently skipped during restore on Linux.
 - **Keep git `core.ignorecase=false`** in this clone.
 
+## Git workflow
+
+No issue tracker is in use as of 2026-12-06: a change set is a planned phase, not a ticket. The full
+strategy is [`docs/git-version-control-strategy.md`](docs/git-version-control-strategy.md).
+
+- **Never commit on `main` directly.** A change set lives on a prefixed branch, or in a worktree under the
+  git-ignored `.worktrees/` when several are in flight.
+- **Prefixes**: `fix/`, `bugfix/`, `feature/`, `chore/`, `refactoring/`, `docs/`, `arch/`, then a lowercase
+  kebab topic.
+- **Run `git-code-review` once the change set is ready to merge** — `/git-code-review .` in Claude Code,
+  "review this branch" in DSH — and close every Must fix and Should fix finding first.
+- **No pull request.** One-man projects: the review is local, and the merge commit records its verdict.
+- **Land with `git merge --no-ff`**, put the verdict in the merge message, then delete the branch.
+
 ## Projects
 
 None of these lives in this repository. Work in the checkout that owns the code, and read that
@@ -44,8 +58,9 @@ repository's own `AGENTS.md`.
 
 ## Code reviews across the projects
 
-A review round is a dated report per repository plus a lens that carries what the round learned. The
-method, the severity rule and the report shape live once, in
+A whole-tree review round is a dated report per repository plus a lens that carries what the round
+learned. A change set on a branch is reviewed with `git-code-review` instead and does not need a dated
+report. The method, the severity rule and the report shape live once, in
 [`docs/code-reviews/README.md`](docs/code-reviews/README.md).
 
 - **Before reviewing any repository**, read [`docs/code-reviews/living_lens.md`](docs/code-reviews/living_lens.md)
@@ -77,7 +92,7 @@ method, the severity rule and the report shape live once, in
 | `scripts/` | `install-global.mjs` (the links and `core.hooksPath`), `graphify-init.mjs` (first graph for a repository), `export-agents.mjs` and its planner (the portable bundle), `scan-publication-leaks.sh`, and the shared libraries |
 | `export/` | The portable bundle's own inputs: its `settings.json`, its `README.md` and the `project-seed/` templates |
 | `.editorconfig`, `.gitattributes`, `Directory.Build.props`, `LICENSE` | The canonical templates a new project repository starts from |
-| `docs/` | The public documentation tier: the skill-authoring specs, the dated plans, and the cross-repository code-review lens. The per-repository lenses and dated reports are outside every checkout, under `<umbrella-root>/code-review-archive/` |
+| `docs/` | The public documentation tier: the skill-authoring specs, the dated plans, the version-control strategy, and the cross-repository code-review lens. The per-repository lenses and dated reports are outside every checkout, under `<umbrella-root>/code-review-archive/` |
 | `local_dev/` | The harness notes, the cross-platform build audit, the plan records and the working TODOs — documentation about this repository, not tooling |
 | `local_user_files/` | Git-ignored private scratch: machine notes, open items and the machine TODO lists. Never committed |
 
@@ -148,6 +163,8 @@ repository with no staged C# costs a scan only; the gate exits 0 and prints `PAS
 - **Reviewing a repository**: `docs/code-reviews/living_lens.md` — the checks that apply anywhere, the
   repository index, and the last round's lessons; then its private lens under
   `<umbrella-root>/code-review-archive/`.
+- **Preparing a change set**: [`docs/git-version-control-strategy.md`](docs/git-version-control-strategy.md)
+  — worktrees, branch prefixes, and the review that must pass before `main`.
 - **Harness details**: `local_dev/deepseek-harness.md` — what the harnesses read here, and how the gate is activated.
 - **Git-ignored files**: `local_dev/git-ignored-local-files.md` — what stays out of version control and why.
 - **Working on a project**: clone the repository and read its own `AGENTS.md`.

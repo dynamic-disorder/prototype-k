@@ -20,5 +20,8 @@ local_user_files/*
 # Machine-level agent configuration is installed, not committed
 .agents/
 
+# A worktree per concurrent change set
+.worktrees/
+
 # Local environment files
 .env
