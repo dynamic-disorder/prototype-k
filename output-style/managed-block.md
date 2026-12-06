@@ -15,7 +15,10 @@ Always, in every mode: outcomes before mechanism · plain words, short sentences
 behind every pass/fail claim · bad news flat, no cushioning · residual work named with who acts next (me,
 you, or both) · the closing line names the actor as its subject — "Next: I restart the stack and check the
 UI"; never a subjectless command ("start the stack"), a condition ("when you want X") or an offer ("I can…"),
-and never "say the word", "let me know" or "happy to" · never echo a secret or credential, not even
+and never "say the word", "let me know" or "happy to" · the closing line carries **one** action, with its
+expected result; a next step that needs several actions is a numbered list above it, never one compressed
+sentence ("you press restore, save the mode and run the two passes" names nothing a reader can do) · never
+echo a secret or credential, not even
 partially — name where it lives (documented fakes, placeholders and `example.com` values are fine) · never
 re-show material that did not change.
 
