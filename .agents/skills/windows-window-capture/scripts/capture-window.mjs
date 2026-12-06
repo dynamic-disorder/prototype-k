@@ -39,12 +39,14 @@ for (let index = 2; index < process.argv.length; index += 1) {
         case '--title':
             options.title = valueAt(argument, ++index);
             break;
-        case '--handle':
-            options.handle = Number.parseInt(valueAt(argument, ++index), 10);
-            if (!Number.isInteger(options.handle) || options.handle <= 0) {
+        case '--handle': {
+            const raw = valueAt(argument, ++index);
+            options.handle = Number(raw);
+            if (!/^[0-9]+$/.test(raw) || !Number.isInteger(options.handle) || options.handle <= 0) {
                 refuse(`${argument} needs a positive window handle.`);
             }
             break;
+        }
         case '--out':
             options.out = valueAt(argument, ++index);
             break;
@@ -147,6 +149,7 @@ public static class SnaerfWindowCapture
 {
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -198,6 +201,11 @@ else {
 }
 
 $rect = New-Object SnaerfWindowCapture+RECT
+if ([SnaerfWindowCapture]::IsIconic($handle)) {
+    'error=minimized'
+    exit 5
+}
+
 if (-not [SnaerfWindowCapture]::GetWindowRect($handle, [ref]$rect)) {
     'error=window-gone'
     exit 4

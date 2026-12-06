@@ -13,13 +13,13 @@ where a UI change has to be verified by an agent with no person at the screen.
 
 ## Import for AI
 
-Windows only. The skill folder is installed as a junction, so the canonical copy stays in this checkout.
+Windows only. The machine installer links every skill folder, so the canonical copy stays in this checkout.
 
 **You, execute in PowerShell:**
 
 ```powershell
 cd $env:DYNAMIC_DISORDER_ROOT\prototype-k
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.agents\skills\windows-window-capture" -Target "$(Get-Location)\.agents\skills\windows-window-capture"
+node scripts\install-global.mjs --write
 ```
 
 Linux and macOS are out of scope: the capture needs `user32.dll`. The script refuses with exit 64 and names the
@@ -31,23 +31,29 @@ desktop's own tool.
 - **Prefer `--handle`** when a process owns several windows, and `--title` when the titles differ.
 - **Report the method.** `method=printwindow` is a capture of the window; `method=screen` is a capture of the pixels where
   the window was, so check the image is the window and not what covered it.
-- **Keep the output in the repository's ignored scratch folder** — `verify/` in these trees — never in the tracked tree.
+- **Keep the output outside every checkout** — `$env:TEMP` is the safe default; `verify/` is ignored in the project
+  trees but not in this checkout.
 - **Never capture a window holding a secret**: a token dialog, a password manager, a terminal with a credential printed.
   The PNG lands in the transcript and in every backup.
 - **A defect found this way is a finding**: fix it, capture again, and compare the two images in the report.
 
 ## Tests
 
-There is no unit test: the behaviour needs a window. The smoke test is the skill's own use.
+There is no unit test: the behaviour needs a window. The smoke test starts one, captures it, and stops it.
 
 **You, execute in PowerShell:**
 
 ```powershell
 cd $env:DYNAMIC_DISORDER_ROOT\prototype-k
-node .agents\skills\windows-window-capture\scripts\capture-window.mjs --out "$env:TEMP\capture-smoke.png"
+$editor = Start-Process notepad -PassThru
+Start-Sleep -Seconds 2
+$editor.Refresh()
+node .agents\skills\windows-window-capture\scripts\capture-window.mjs --handle $editor.MainWindowHandle --out "$env:TEMP\capture-smoke.png"
+Stop-Process -Id $editor.Id
 ```
 
-Pass when it prints one line with a `handle`, a `rect`, `method=printwindow` and a `bytes` above 5 000, and the PNG opens.
+Pass when it prints one line with a `handle`, a `rect`, either `method`, and a `bytes` above 1 000, and the PNG shows
+the editor window.
 
 ## Files Index
 

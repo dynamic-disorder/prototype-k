@@ -33,7 +33,8 @@ No package is installed and nothing is written outside the output file.
 ## Functional Requirements
 
 **Inputs.** `--out <file.png>` is required. `--process <name>` defaults to `snaerf.SystemControl`. `--title <wildcard>`
-narrows several windows of one process. `--handle <n>` captures a window by handle, which is the escape hatch when the
+narrows several processes of one name by their main-window title; a second window or dialog of one process is not
+listed — capture it by handle. `--handle <n>` captures a window by handle, which is the escape hatch when the
 process reports no main window. `--screen` forces the screen copy, and `--json` prints one object instead of one line.
 
 **Refusals.** No `--out`; an unknown argument; a value missing after an option; `--handle` that is not a positive integer;
@@ -46,15 +47,15 @@ a non-Windows platform. Each exits 64 with the usage.
 | :--- | :--- | :--- |
 | The window is the one asked for | the printed `handle` matches the process, and `--title` disambiguates | capturing the editor instead of the app |
 | The image holds the window, not the desktop | `method=printwindow` renders it even when obscured | a screenshot of whatever window was on top |
-| A blank capture is not reported as success | `Test-Blank` samples fifteen points; a single colour falls back to the screen copy | a black PNG offered as evidence |
+| A blank `PrintWindow` falls back to the screen copy | `Test-Blank` samples fifteen points, and the fallback is reported as `method=screen` | a black `PrintWindow` taken as the window |
 | The caller can tell what happened | exit code plus one line, or JSON | a silent no-op |
 
 **Escape hatch.** `--screen` skips `PrintWindow` for a window that refuses to render itself. It needs the window visible
 and unobscured.
 
 **Tolerated losses.** The capture is pixels, not structure: no control names, no text, no accessibility tree. A window
-that is minimised reports an empty rectangle and is refused rather than restored. DPI is physical pixels, so a 150 %
-display yields a larger image than the window's DIP size.
+that is minimised is refused (`error=minimized`, exit 5), not restored. DPI is physical pixels, so a 150 % display
+yields a larger image than the window's DIP size.
 
 ## Execution Workflow
 
@@ -71,9 +72,10 @@ display yields a larger image than the window's DIP size.
 | Error | Cause | Correction the agent takes |
 | :--- | :--- | :--- |
 | `exit 2`, `error=no-window` | the process is not running, or has no main window | start the app, or pass `--handle` |
-| `exit 3`, `error=ambiguous` | one process, several windows | narrow with `--title`, or choose with `--handle` |
+| `exit 3`, `error=ambiguous` | several processes of one name | narrow with `--title`, or choose with `--handle` |
 | `exit 4`, `error=window-gone` | the window closed between listing and capture | list again |
-| `exit 5`, `error=empty-rectangle` | the window is minimised | restore it, then capture |
+| `exit 5`, `error=minimized` | the window is minimised | restore it, then capture |
+| `exit 5`, `error=empty-rectangle` | the window reports no area | restore or resize it, then capture |
 | `method=screen` and the image shows another window | `PrintWindow` came back blank and the window was obscured | bring it to the front, capture again; the next run should print `printwindow` |
 | the PNG is a uniform colour | the window refused both methods | run again with `--screen` after clicking the window |
 | `could not start pwsh` | PowerShell 7 is not on `PATH` | install it, or run the equivalent on the machine that has it |
