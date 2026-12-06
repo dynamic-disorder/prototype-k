@@ -16,6 +16,8 @@ restating its contents.
 
 Loose files sit below the map:
 
+- [`git-version-control-strategy.md`](git-version-control-strategy.md) — change sets without a ticket system:
+  worktrees, branch prefixes, and the `git-code-review` gate before `main`.
 - [`dsh-quick-reference.md`](dsh-quick-reference.md) — the routine `dsh` commands and the failures this
   install has produced. Read it when a command fails or before editing a profile.
 

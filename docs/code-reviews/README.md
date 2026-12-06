@@ -12,6 +12,18 @@ reports are git-ignored, because they name code and defects that may be private.
 | **DoD** | A new review round can start from `living_lens.md`, find the repository's own lens, apply the checks, and add what it learned without editing another repository's files. |
 | **Top risk** | A lens that grows into a copy of the code or a list of stale findings. Each entry states a check or a trap, not a snapshot of the tree. |
 
+## No ticket system: the branch is the review input
+
+As of 2026-12-06 these are one-man projects with no GitHub Issues and no Jira, and no pull request is
+opened for a change. The input to a review is therefore the change set on its branch (or in its worktree),
+compared with `main`. The `git-code-review` skill runs in `own` mode when the author decides the change set
+is ready to merge: it reports to the author, posts no inline comments, and returns a verdict. The branch
+merges only with `Approve` or a closed `Approve after fixes`. See
+[`docs/git-version-control-strategy.md`](../git-version-control-strategy.md) for the branch and merge flow.
+
+The protocol below stays the whole-tree review: it explores a repository beyond any single diff. A
+change set uses the skill and the shared lenses; it does not need a dated round report.
+
 ## Layout
 
 | Path | Holds |
@@ -42,7 +54,8 @@ that repository's private lens, a rule that would hold anywhere goes in `living_
 3. **Collect evidence before judging.** Build, test, or validate with the repository's own commands.
    Record the command, the date, and the result, including a test run that could not complete and why.
 4. **Review the tree, not the commit message.** A clean `git status` hides untracked work; check it.
-   For a branch or PR target, use the `git-code-review` skill instead, not this folder's protocol.
+   For a change set on a branch — the normal case — or a PR, use the `git-code-review` skill instead, not
+   this folder's protocol.
 5. **Write the report** under
    `<umbrella-root>/code-review-archive/rounds/<date>/<repository>.md`, in the shape below. It sits
    outside every checkout on purpose: a report names code and defects that may belong to a private

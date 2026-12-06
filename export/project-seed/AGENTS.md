@@ -56,6 +56,18 @@ If the gate is missing, install it once on the machine from the checkout that ow
 node scripts/install-global.mjs --write
 ```
 
+## Git workflow
+
+No issue tracker is in use as of 2026-12-06: a change set is a planned phase, not a ticket, and no pull
+request is opened.
+
+- **Never commit on `main`.** Work on a branch named `<prefix>/<topic>` — `fix/`, `bugfix/`, `feature/`,
+  `chore/`, `refactoring/`, `docs/` or `arch/` — or in a worktree under the git-ignored `.worktrees/`
+  when several change sets are in flight.
+- **Review when the change set is ready to merge.** Run `git-code-review` on the branch (`own` mode, no
+  inline comments) and close every Must fix and Should fix finding before merging.
+- **Land with `git merge --no-ff`** and put the verdict in the merge message, then delete the branch.
+
 ## Where work is recorded
 
 Investigation and research output goes to `local_user_files/<task>/`, which is git-ignored except for its

@@ -165,6 +165,7 @@ git ls-files | git check-ignore -v --no-index --stdin || true   # expect no outp
 | Path | Note |
 | :--- | :--- |
 | `launchSettings.json`, any project | Per-machine IDE state that VS regenerates, deliberately untracked everywhere. The instances that were here moved out with their projects |
+| `.worktrees/` | One checkout per concurrent change set, created by `git worktree add .worktrees/<topic>`; ignored because the branch already tracks its content. See `docs/git-version-control-strategy.md` |
 
 ## 4. Ephemeral scratch (`local_user_files/`)
 

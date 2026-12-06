@@ -116,6 +116,8 @@ deletes files — then commit with `-m`, or a heredoc when there is a body.
 
 - Never `git add -A` or `git commit -a` across groups: that is what merges unrelated changes.
 - Never amend, never pass `--no-verify`.
+- **Never commit on the base branch (`main`).** A change set lives on a prefixed branch (or a worktree)
+  and is reviewed with `git-code-review` before it merges; the shared rules carry the full flow.
 - Commit each group separately, then report every subject line, in the order committed.
 
 **Context for a target outside the working tree:** `scripts/git-commit-context-fetch.mjs <ref>` returns a

@@ -210,6 +210,26 @@ review into an archaeology exercise, and one that never commits leaves a working
   GitHub's own failed-workflow notification, enabled in Settings → Notifications → Actions — so waiting buys nothing a
   mailbox does not. Only a red result interrupts, and it is read when it lands.
 
+### Git: one change set per branch, reviewed before `main`
+
+Binding, adopted 2026-12-06 at the owner's request. No issue tracker is in use as of 2026-12-06 — no
+GitHub Issues, no Jira — so a change set is a planned phase, not a ticket, and no pull request is opened
+for a one-man project.
+
+- **A session never commits on `main` directly.** A change set lives on a branch, or in a worktree under
+  the git-ignored `.worktrees/` when several are in flight, and the primary checkout stays on `main`.
+- **Name the branch by type**: `fix/`, `bugfix/`, `feature/`, `chore/`, `refactoring/`, `docs/` or
+  `arch/`, then a lowercase kebab topic. `bugfix/` names the failing case and ships its test; `fix/` is a
+  contained correction without a reproduction.
+- **Run `git-code-review` once the change set is ready to merge.** Close every Must fix and Should fix
+  finding before merging; a Worth addressing item may be deferred to the private TODO list.
+- **No pull request.** The skill reviews the local branch in `own` mode, and the merge commit records the
+  verdict.
+- **Land with `git merge --no-ff`** and the verdict in the merge message (`reviewed, approve` or
+  `reviewed, approve after N fixes`), then delete the branch.
+- The machine-level git hooks cannot run an agent skill, so this gate is a process the session performs,
+  not a hook. Only the owner may waive it, in writing, and the merge message records the waiver.
+
 ### Credentials: never read the credential file
 
 Binding, learned on 2026-11-01 the hard way: a session that checked "can two machines share `$DSH_HOME`?"
