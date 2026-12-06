@@ -87,11 +87,12 @@ expected to act. The reader then had to say so, which cost more than the two wri
   one, and say what the other costs.
 - **Say which fence each item is on**: already owed (a defect, a dropped branch, lost evidence) or optional
   polish. Mixed together, the reader has to re-derive the priority that the author already knew.
-- **An open that only another machine or the owner can close lives in the project's private scratch list**, not
-  in a ledger file in the tracked tree — `local_user_files/TODOS.md` here, learned on 2026-11-03 when a
-  cross-machine note file was written into `local_dev/` and the owner could not find the place it belonged.
-  Private scratch sits in the shared tree, so both machines read it at one path while a clone never carries it;
-  name the file in the reply, because nothing else points at it.
+- **An open that only another machine or the owner can close is filed in that machine's TODO list** under
+  `local_user_files/` — `TODO-omarchy.yaml` or `TODO-windows.yaml` here — with the filing rules in
+  `prototype-k/global/templates/TODO-conventions.md`, not in a ledger file in the tracked tree; learned on
+  2026-11-03 when a cross-machine note file was written into `local_dev/` and the owner could not find the
+  place it belonged. Private scratch sits in the shared tree, so both machines read it at one path while a
+  clone never carries it; name the file and the item id in the reply, because nothing else points at it.
 
 ### A next phase or milestone is handed over as a prompt, not a recollection
 
@@ -154,7 +155,10 @@ Machine-scoped TODO lists live in a repository's git-ignored private list — th
 `title`, `status`, `owner`, `why`, `trigger`, `steps` (each with `shell`, a literal `command` and an `expect`),
 `done_when`, `artifacts` and `links`; ids are never reused, and a completed item is removed from `items`
 with a dated `history` note as its record. Project documentation stays Markdown: this rule covers lists of work,
-not pages.
+not pages. The detailed filing and resolution rules live in
+`prototype-k/global/templates/TODO-conventions.md`; a list points at it with `convention:`. Before
+suggesting a machine-scoped item, run `node "$HOME/.agents/scripts/todo-platform-check.mjs"` and suggest
+only the list it names; `--id <id>` says which machine owns an item.
 
 ### Commits: draft, approve, then push what was approved
 

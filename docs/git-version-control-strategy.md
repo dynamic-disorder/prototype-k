@@ -18,7 +18,8 @@ As of 2026-12-06 no issue tracker is in use — no GitHub Issues, no Jira. Do no
 wait for one. A change set is one of:
 
 - a phase in a dated plan under [`docs/plans/`](plans/README.md) or `local_dev/plans/`,
-- an item in the private `local_user_files/TODOS.md`, or
+- an item in the machine TODO list under `local_user_files/` (`TODO-windows.yaml` or
+  `TODO-omarchy.yaml`), or
 - a small, self-contained correction with no plan — the branch prefix and the review still apply.
 
 One change set is one branch, one review and one merge into `main`. Work that needs two unrelated reviews is
