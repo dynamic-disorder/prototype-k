@@ -58,8 +58,7 @@ node scripts/install-global.mjs --write
 
 ## Git workflow
 
-No issue tracker is in use as of 2026-12-06: a change set is a planned phase, not a ticket, and no pull
-request is opened.
+No issue tracker is in use: a change set is a planned phase, not a ticket, and no pull request is opened.
 
 - **Never commit on `main`.** Work on a branch named `<prefix>/<topic>` — `fix/`, `bugfix/`, `feature/`,
   `chore/`, `refactoring/`, `docs/` or `arch/` — or in a worktree under the git-ignored `.worktrees/`

@@ -85,13 +85,15 @@ Run the review once, when the change set is finished and ready to merge — not 
 3. Close every **Must fix** and **Should fix** finding before merging. A **Worth addressing** item may be
    deferred, but record it in the private TODO list under `local_user_files/` and name it in the merge
    message.
-4. Re-run the review after the fixes when the verdict was "Approve after fixes" and the fixes changed
-   reviewed lines. A review whose findings were fixed after the report is not evidence for the merge.
-5. Merge only with `Approve` or a closed `Approve after fixes` verdict.
+4. Fix only what a finding cites. Verify each fix against the failure it names and record that
+   verification; a fix made only to close a finding is not put through another full review round (owner
+   rule, 2026-12-05). A fix that adds behaviour outside the findings is a new change set.
+5. Merge only when every Must fix and Should fix finding is closed and the verdict is `ready`.
 
 The skill runs an independent pass in a separate session, then its own review against the living lenses. That
 independent pass is the fresh-context reader a one-man review otherwise lacks; `own` mode (self-check, no
-inline comments) is the normal path here.
+inline comments, verdict worded as readiness) is the normal path here. `ready` means merge; `fix N things
+first` means fixes are required.
 
 The review is a process gate, not a hook. `pre-commit` scans for publication leaks and builds staged C#, and
 no git hook can run an agent skill. The merge message is what makes the gate auditable.
@@ -101,7 +103,7 @@ no git hook can run an agent skill. The merge message is what makes the gate aud
 ```bash
 git switch main
 git pull --ff-only
-git merge --no-ff <prefix>/<topic> -m "merge: <topic> - reviewed, approve after 2 fixes"
+git merge --no-ff <prefix>/<topic> -m "merge: <topic> - reviewed, ready after 2 fixes"
 ```
 
 Then delete the branch. A change set that lived in a worktree is removed first, because git will not
@@ -113,10 +115,10 @@ git branch -d <prefix>/<topic>
 ```
 
 - `--no-ff` keeps one reviewed change set visible as one boundary. A fast-forward erases it.
-- The merge message carries the verdict: `reviewed, approve`, `reviewed, approve after 2 fixes`, or
+- The merge message carries the verdict: `reviewed, ready`, `reviewed, ready after 2 fixes`, or
   `review: waived by owner - <why>`.
-- If `main` moved and merging it into the branch needed a manual conflict resolution, re-run the review on
-  the result: conflict lines are new, unreviewed code.
+- If `main` moved after the review, merge `origin/main` into the branch and resolve conflicts there. A
+  conflict resolution is new code, so review the resolution before landing.
 - Pushing `main` is not part of this step. The shared rules keep `main` pushes with the owner; the session
   reports the merge hash.
 

@@ -1,8 +1,8 @@
 # Code reviews across the repositories
 
 **TL;DR** — One living lens for the checks that apply anywhere, one per repository for its own traps, and
-a dated report per round. Only the common lens and this page are tracked; the repository lenses and the
-reports are git-ignored, because they name code and defects that may be private.
+a dated report for a whole-tree round. Only the common lens and this page are tracked; the repository lenses
+and the reports are git-ignored, because they name code and defects that may be private.
 
 | | |
 | :--- | :--- |
@@ -17,8 +17,9 @@ reports are git-ignored, because they name code and defects that may be private.
 As of 2026-12-06 these are one-man projects with no GitHub Issues and no Jira, and no pull request is
 opened for a change. The input to a review is therefore the change set on its branch (or in its worktree),
 compared with `main`. The `git-code-review` skill runs in `own` mode when the author decides the change set
-is ready to merge: it reports to the author, posts no inline comments, and returns a verdict. The branch
-merges only with `Approve` or a closed `Approve after fixes`. See
+is ready to merge: it reports to the author, posts no inline comments, and words the verdict as readiness
+(`ready`, `fix N things first`). The branch merges only with `ready` and every Must fix and Should fix
+closed; `Approve` is the same verdict when reviewing someone else's change. See
 [`docs/git-version-control-strategy.md`](../git-version-control-strategy.md) for the branch and merge flow.
 
 The protocol below stays the whole-tree review: it explores a repository beyond any single diff. A

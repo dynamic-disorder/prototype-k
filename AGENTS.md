@@ -58,8 +58,9 @@ repository's own `AGENTS.md`.
 
 ## Code reviews across the projects
 
-A review round is a dated report per repository plus a lens that carries what the round learned. The
-method, the severity rule and the report shape live once, in
+A whole-tree review round is a dated report per repository plus a lens that carries what the round
+learned. A change set on a branch is reviewed with `git-code-review` instead and does not need a dated
+report. The method, the severity rule and the report shape live once, in
 [`docs/code-reviews/README.md`](docs/code-reviews/README.md).
 
 - **Before reviewing any repository**, read [`docs/code-reviews/living_lens.md`](docs/code-reviews/living_lens.md)

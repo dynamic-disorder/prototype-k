@@ -223,10 +223,10 @@ for a one-man project.
   contained correction without a reproduction.
 - **Run `git-code-review` once the change set is ready to merge.** Close every Must fix and Should fix
   finding before merging; a Worth addressing item may be deferred to the private TODO list.
-- **No pull request.** The skill reviews the local branch in `own` mode, and the merge commit records the
-  verdict.
-- **Land with `git merge --no-ff`** and the verdict in the merge message (`reviewed, approve` or
-  `reviewed, approve after N fixes`), then delete the branch.
+- **No pull request.** The skill reviews the local branch in `own` mode, where the verdict is `ready`, and
+  the merge commit records it.
+- **Land with `git merge --no-ff`** and the verdict in the merge message (`reviewed, ready` or
+  `reviewed, ready after N fixes`), then delete the branch.
 - The machine-level git hooks cannot run an agent skill, so this gate is a process the session performs,
   not a hook. Only the owner may waive it, in writing, and the merge message records the waiver.
 
