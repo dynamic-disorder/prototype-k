@@ -78,6 +78,15 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 - A fix that changes a contract (a cache key, a rotated log file, a scanner's input) must have its consumers checked in the same round (review 2026-12-05).
 - Before calling a suite un-runnable, retry with the build output outside the checkout: that one change turned four 'cannot run' verdicts into a red suite whose failures were real, so a probe is never the last word (review 2026-12-05).
 - A hand-off command is run once before it is written: xargs without -r calls its command with no files when the search matches nothing, which is exactly what a second run hits (review of snaerf 2026-12-05).
+- A timeout on a child process must kill the process, not only the wait: disposing the handle leaves the tool running, and the bound holds for the reader while the machine accumulates orphans (review of snaerf 2026-12-06).
+- A review finding on a file another uncommitted change set edits is deferred with its owner named, never staged into the branch (review of local-llm-stack 2026-12-06).
+- A detector whose refusal keeps one input honest inherits that refusal when the same port is reused for another input; name the residue or add an entry point (review of snaerf 2026-12-06).
+- A path handed to a compiler as a literal build property needs forward slashes: a backslash is an ordinary filename character on Linux, where the same solution is built, so the icon or resource fails to open only on the CI leg (review of snaerf console-polish 2026-12-06).
+- A page that reads a file the loader owns must tolerate what the loader tolerates: the overlay read while the console was built, outside the start-up catch, turned the loader's warning into a crash (review of snaerf phase 47 2026-12-06).
+- A two-way combo-box selection writes null when its list is replaced, so a lookup that refuses blank input throws on every reload; guard the binding boundary and read blank as 'none named' (review of snaerf phase 47 2026-12-06).
+- A packaging claim names the artifact, not the version: npm registry metadata and a GitHub release tarball for the same version can declare different dependency ranges, and both can be true of the artifact each describes (review of local-llm-stack 2026-12-06).
+- A verification command in a document is run on the platform the document targets: a placeholder path or a shell that cannot parse the line leaves the only proof of the behaviour un-runnable (review of local-llm-stack 2026-12-06).
+- A test that asserts a count inside a fixed time window measures the timer's granularity, not the behaviour: derive the end from the stream, or from a fake clock, and keep only a failure deadline (review of snaerf 2026-12-06).
 
 ## Repository lenses
 
