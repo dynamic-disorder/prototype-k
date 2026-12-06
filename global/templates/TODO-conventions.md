@@ -32,8 +32,9 @@ tracked. The trigger is the moment a session leaves work this machine cannot fin
   File it in that machine's list, then name the file and the id in the reply.
 - **An owner-only open.** A key, a purchase, an account, a permission or a decision only the owner
   can make.
-- **A deferred finding.** A review's Worth addressing item, or a defect outside the current change
-  set, that is real but not fixed now.
+- **A deferred finding about this machine.** A review item about a local install, hook, link or
+  config that is real but not fixed now. A finding about shared-tree code belongs in that
+  repository's own backlog, not in a machine list.
 
 Do not file what the shared tree already carries: a commit, a document, a source change or a shared
 block's source is on both machines. The class that needs an item is machine state — a home-directory
@@ -50,15 +51,16 @@ Check the machine before offering an item to run. From any shell:
 node "$HOME/.agents/scripts/todo-platform-check.mjs"
 ```
 
-It prints the platform, this machine's list and that list's open ids. Suggest only those. An item from
-the other machine's list is reported as that machine's open, with the file and id — never as an action
-for this session. Ask where one id lives with:
+It prints the platform, this machine's list and that list's open and blocked ids. Suggest only those.
+An item from the other machine's list is reported as that machine's open, with the file and id — never
+as an action for this session. Ask where one id lives with:
 
 ```bash
 node "$HOME/.agents/scripts/todo-platform-check.mjs" --id om-21
 ```
 
-`belongs=this-machine` means the session may suggest it; `belongs=other` means it must not.
+`belongs=this-machine` with `status=open` means the session may suggest it; `belongs=other` means it
+must not, and a `blocked` item names the owner who must act — report it, do not run it.
 
 ## The convention — do not delete
 

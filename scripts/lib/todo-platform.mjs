@@ -19,7 +19,13 @@ export function machineNameForFile(file) {
 const ITEM_RE = /^ {2}- id:[ \t]*(\S+)[ \t]*$/;
 const FIELD_RE = /^ {4}(title|status|owner):[ \t]*(.*?)[ \t]*$/;
 
-const unquote = (value) => value.replace(/^"(.*)"$/, '$1');
+// A quoted scalar keeps its hash; an unquoted one ends at a whitespace-prefixed comment.
+const scalar = (value) => {
+    const trimmed = value.trim();
+    const quoted = trimmed.match(/^"(.*?)"(?:\s+#.*)?$/);
+    if (quoted) return quoted[1];
+    return trimmed.replace(/\s+#.*$/, '').trim();
+};
 
 /** Reads the `items:` entries out of a todo/v1 list; history notes are skipped. */
 export function parseItems(text) {
@@ -37,7 +43,7 @@ export function parseItems(text) {
         if (!current) continue;
 
         const field = line.match(FIELD_RE);
-        if (field) current[field[1]] = unquote(field[2]);
+        if (field) current[field[1]] = scalar(field[2]);
     }
 
     if (current) items.push(current);

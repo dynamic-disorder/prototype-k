@@ -155,7 +155,7 @@ Machine-scoped TODO lists live in a repository's git-ignored private list — th
 `title`, `status`, `owner`, `why`, `trigger`, `steps` (each with `shell`, a literal `command` and an `expect`),
 `done_when`, `artifacts` and `links`; ids are never reused, and a completed item is removed from `items`
 with a dated `history` note as its record. Project documentation stays Markdown: this rule covers lists of work,
-not pages. The filing and resolution rules live once in
+not pages. The detailed filing and resolution rules live in
 `prototype-k/global/templates/TODO-conventions.md`; a list points at it with `convention:`. Before
 suggesting a machine-scoped item, run `node "$HOME/.agents/scripts/todo-platform-check.mjs"` and suggest
 only the list it names; `--id <id>` says which machine owns an item.

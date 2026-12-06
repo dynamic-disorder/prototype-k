@@ -123,11 +123,13 @@ if (!fs.existsSync(currentFile)) {
 
 const current = lists.find((list) => list.name === machine.file);
 const open = current.items.filter((item) => item.status === 'open').map((item) => item.id);
-const result = { platform: process.platform, machine: machine.machine, list: currentFile, open };
+const blocked = current.items.filter((item) => item.status === 'blocked').map((item) => item.id);
+const result = { platform: process.platform, machine: machine.machine, list: currentFile, open, blocked };
 
 if (options.json) {
     console.log(JSON.stringify(result));
 } else {
     console.log(`platform=${result.platform} machine=${result.machine} list=${result.list}`);
     console.log(`open=${open.length > 0 ? open.join(',') : 'none'}`);
+    console.log(`blocked=${blocked.length > 0 ? blocked.join(',') : 'none'}`);
 }
