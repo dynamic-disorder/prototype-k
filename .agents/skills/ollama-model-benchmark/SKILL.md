@@ -1,0 +1,115 @@
+---
+name: ollama-model-benchmark
+description: Quick, purpose-driven benchmark of local Ollama models for the jobs this machine actually gives them - tool calling, chat, vision, embeddings, translation, classification - plus the fit check that proves a model's declared context window can hold the DeepSeek Harness payload the server really serves. Use when asked to benchmark an Ollama model, to check whether a local model can do tool calls or vision, to compare local models by purpose, to find which installed model suits a job, or when a local model answers "I don't see a task" inside the harness.
+---
+
+# ollama-model-benchmark
+
+## Executive Summary
+
+One bounded request per purpose turns "can this local model do job X" into a pass, a fail, and two numbers, in seconds rather than in a harness session. The `fit` check is the part that matters: a declared context window is worthless when the server serves less, because the prompt is cut silently from the front and the task goes with it.
+
+## When to Use
+
+Use it when:
+
+- a model has just been pulled and its purpose is unproven;
+- a local model needs to be compared with another for one job, not overall;
+- a harness session failed and the question is whether the model or the plumbing is at fault;
+- a window, an output cap or an `OLLAMA_CONTEXT_LENGTH` value changed and every declared model must be re-checked.
+
+Do not use it for:
+
+- proving a full agent loop (that is the harness gate: two files edited, the check passing);
+- scoring answer quality, or comparing two models on anything but pass/fail and speed;
+- cloud providers, or models the machine does not run;
+- tuning: nothing here changes a model, a service setting or a profile.
+
+## Prerequisites & Setup
+
+| Requirement | Version or value | Prove it | Override | When missing |
+| :--- | :--- | :--- | :--- | :--- |
+| Node.js | 18 or newer (global `fetch`) | `node -e "console.log(typeof fetch)"` prints `function` | none | refuses to start |
+| Ollama server | reachable, any recent version | `curl -s http://127.0.0.1:11434/api/tags` returns JSON | `--base <url>` | every probe reports `error`; exit 2 |
+| A pulled model | at least one for the chosen purpose | `ollama list` | `--model <name>` | the plan is empty; exit 2 |
+| GPU | not required | `ollama ps` shows the placement | none | runs, several times slower; the probe still passes |
+| Warm model | optional | `ollama ps` shows it loaded | one `--purpose chat` first | a 36 GB model costs ~97 s of cold load before the first probe |
+
+The script has no dependencies and no `package.json`; `node --test` and `node` are the whole toolchain.
+
+## Functional Requirements
+
+**Inputs.** `--purpose <name>` one or more times, `--all`, `--model <name>` to force a model the config does not list, or `--consumer <name>` to run the roles one repository weights (snaerf: chat, embedding, vision, compare). `--fit` adds the window check, `--emit <file>` writes the JSON a consumer reads, `--assert` turns a failure into an exit code.
+
+**Refusals.** An unknown purpose, consumer or option exits 2 and lists what is allowed. A request the server rejects is reported per row as `error`. A model that does not declare the purpose's capability is `skipped` with the capabilities it does declare, never `fail`.
+
+| Requirement | Check | Failure it prevents |
+| :--- | :--- | :--- |
+| Only installed models run | the plan is filtered against `/api/tags` | a configured but absent model reported as a model defect instead of `skipped` |
+| A purpose needs a capability | `capabilityGap` against the declared capabilities | a `decision`-only model reported as a broken classifier |
+| One bounded request per purpose | `num_predict` is capped per probe | a runaway generation turning a 2-second probe into minutes |
+| The window is read from the server | `context_length` in `/api/ps`, after a load | trusting a declared window the server does not serve |
+| The payload is measured, not assumed | `--payload <file>` sends it and reads `prompt_eval_count` | a recorded figure that went stale when the rule set grew |
+| A tool call is judged as a call | `tool_calls`, not the text of a call | markdown prose counted as tool support |
+| Speed excludes the load | the server's `eval_duration`, not wall time | a cold model scored as slow when it is only large |
+| The payload is charged only where it travels | `FIT_PURPOSES` | an embedding model marked unfit for a prompt it never sees |
+
+**Escape hatch.** `--payload-tokens <n>` overrides the recorded payload without sending anything; `--timeout <ms>` raises the per-request bound; `--model` runs a model the config does not know.
+
+## Fitness, the scored part
+
+Pass or fail ranks nothing when two models both pass, so each run also scores the model for that purpose. The score is a number out of 100 and a band; the components are always shown, so a number cannot be quoted without its reasons.
+
+| Component | Weight | Full credit when |
+| :--- | ---: | :--- |
+| Correctness | 0.60 | the probe passed; a tools model that only wins turn 1 earns half |
+| Speed | 0.25 | generation reaches the purpose's reference (30 tok/s for chat and tools, 60 for classification, 25 for vision), or, for embeddings, two vectors in under 1 s |
+| Fit | 0.15 | the served window holds the DSH payload plus the output cap, for the purposes that carry it |
+
+Bands: 80-100 `strong`, 60-79 `workable`, 40-59 `weak`, under 40 `unfit`. **Correctness gates the band**: a model that fails its probe is `unfit` however fast it is, so a fast wrong answer never reads as a candidate.
+
+**Where a consumer picks it up.** `--emit <file>` writes the report, and a consumer reads that file rather than re-typing numbers. snaerf reads `snaerf.model-fitness.json` beside its settings file and shows one line per measured role on its model page; the file describes one machine's models, so it is generated per machine and never committed.
+
+## Tolerated losses, each detectable
+
+The `tools` probe proves two turns, not a long loop: a model that passes can still fail step nine. `vision` asks one solid colour, so a model that reads the colour may still fail a table or a diagram. `translate` is judged as "changed and no longer English", not against a reference translation. `classify` uses one fixed label set. `fit` trusts the recorded payload until `--payload` re-measures it, and the record is dated for that reason. The score is comparative within a purpose: a `strong` chat model is not a `strong` classifier.
+
+## Execution Workflow
+
+1. Run `node scripts/benchmark.mjs --list` to see which purpose maps to which model, and which consumer owns which role.
+2. Run one purpose first: `node scripts/benchmark.mjs --purpose tools --model gemma4:12b`.
+3. Read the table. `pass` is usable, `fail` is the model answering but not usably, `error` is the call breaking, `skipped` is a missing model or a missing capability. Read the fitness column beside it: the band is the verdict, the number ranks two models that both pass.
+4. Run `--fit` after the model is warm. It compares the served context against the payload plus the output cap and names the shortfall in tokens.
+5. For a repository's own model choice, run its consumer: `--consumer snaerf` scores the chat, embedding and vision models that repository uses, plus the model it compares against.
+6. When the harness changes, re-measure: `--fit --payload <captured request> --model <name>`.
+7. Keep a record with `--json`, or hand one to a consumer with `--emit <file>`; gate a change with `--assert`.
+
+## Error-Handling Playbook
+
+| Error or exit | Cause | Correction |
+| :--- | :--- | :--- |
+| `benchmark: unknown purpose` | a typo, or a purpose not in the config | `--list` |
+| `benchmark: unknown consumer` | a repository the config does not describe | add a `consumers` entry, or use `--purpose` |
+| `unknown option` | a flag this version does not have | `--help` |
+| every row `error`, `HTTP 404` and `model not found` | the model is not pulled, or the tag is wrong | `ollama list`, then `ollama pull` |
+| `skipped`, `declares decision; this purpose needs completion` | the model's capability has no probe | record the capability; do not call it a failure |
+| `fail`, `no tool call returned` | the model wrote the call as text | record it; the raw route is not the harness route |
+| `fail`, `arguments do not carry the tool result` | the model answered from memory instead of the tool output | record it; the model is not usable for tooling |
+| `fail` on `fit` with `served 16384` | the server serves less than the model declares | raise the service value, or lower the declared window |
+| `fail` on `fit` with `served context unknown` | the model has not been loaded yet | run a probe first, then `--fit` |
+| every probe takes a minute or more | cold load, or a heavy model on CPU | warm it first; the fitness speed component already excludes the load |
+
+## Verification & Outputs
+
+The run prints one markdown table and a count line: `N pass, N fail, N error, N skipped | fitness: N strong, N workable`.
+
+| Check | Expected |
+| :--- | :--- |
+| `node --test tests/probes.test.mjs tests/fitness.test.mjs` | 22 tests pass, no GPU needed |
+| `node scripts/benchmark.mjs --list` | six purposes, and the consumer roles |
+| `node scripts/benchmark.mjs --purpose chat --model <small model>` | one row, `pass`, a fitness score, under 60 s warm |
+| `node scripts/benchmark.mjs --consumer snaerf` | four rows: chat, embedding, vision and the comparison model |
+| `node scripts/benchmark.mjs --fit --payload-tokens 22804 --model <36 GB model>` | `pass` only when the served context is at least payload + output cap |
+| `node scripts/benchmark.mjs --assert ...` with a failing model | exit 1 |
+
+Exit codes: 0 for a normal run, 1 for `--assert` with a failure or an error, 2 for a usage or connection problem. Nothing is written unless `--emit <file>` names a path.
