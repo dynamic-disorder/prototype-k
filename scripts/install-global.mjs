@@ -35,6 +35,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { checkBash, describeBash, gitBashDir } from './lib/bash-check.mjs';
+import { checkOllamaContext } from './lib/ollama-context.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const skillsSource = path.join(root, '.agents', 'skills');
@@ -46,9 +47,13 @@ const mode = args.has('--write') ? 'write' : args.has('--remove') ? 'remove' : '
 if (args.has('--help') || args.has('-h')) {
   process.stdout.write(
     'Usage: node scripts/install-global.mjs [--write|--remove]\n' +
-      '  (no option)  check the global links and the machine-level hooks path\n' +
+      '  (no option)  check the global links, the machine-level hooks path and the Ollama window\n' +
       '  --write      create or refresh the links and set core.hooksPath\n' +
-      '  --remove     remove the links and unset core.hooksPath when this installer owns it\n',
+      '  --remove     remove the links and unset core.hooksPath when this installer owns it\n' +
+      '\n' +
+      'The Ollama window is a machine value this installer cannot set without elevation; it reports\n' +
+      'the exact command to run in an elevated shell when OLLAMA_CONTEXT_LENGTH is missing or below\n' +
+      '32768, the smallest window a harness prompt fits in.\n',
   );
   process.exit(0);
 }
@@ -67,6 +72,7 @@ const directoryLinks = [
 ];
 
 const linkType = process.platform === 'win32' ? 'junction' : 'dir';
+
 
 function readLink(link) {
   const stat = fs.lstatSync(link);
@@ -275,6 +281,11 @@ if (mode !== 'remove') {
   );
 }
 
+// The Ollama window is reported beside bash because both need a machine-level step this installer
+// cannot take: bash needs a PATH entry, the window needs an elevated setx.
+const ollamaContext = mode === 'remove' ? { status: 'ok', message: '' } : checkOllamaContext();
+if (mode !== 'remove') record(ollamaContext.status, ollamaContext.message);
+
 process.stdout.write(`source : ${root}\n`);
 process.stdout.write(`agents : ${agentsHome}\n`);
 process.stdout.write(`mode   : ${mode}\n\n`);
@@ -293,6 +304,11 @@ const bashNotice = describeBash(bashState, gitBashDir());
 if (bashNotice) process.stdout.write(`\n${bashNotice}\n`);
 
 const bashOk = mode === 'remove' || bashState.status === 'ok';
+const ollamaOk = mode === 'remove' || ollamaContext.status === 'ok';
+
+if (mode !== 'remove' && ollamaContext.message) {
+  process.stdout.write(`\n  ollama   ${ollamaContext.message}\n`);
+}
 
 if (problems.length > 0) {
   process.stdout.write('\n');
@@ -331,9 +347,15 @@ if (mode === 'check') {
     process.stdout.write('\nLinks and the hooks path are in place; the bash check is not.\n');
     process.exit(1);
   }
+  if (!ollamaOk) {
+    process.stdout.write('\nLinks and the hooks path are in place; the Ollama window is not.\n');
+    process.exit(1);
+  }
   process.stdout.write('\nAll links and the machine-level hooks path are in place.\n');
 }
 
 // The Windows PATH step needs elevation, so --write stops short of claiming success rather than
-// leaving a machine where the gate cannot be run by hand.
+// leaving a machine where the gate cannot be run by hand. The Ollama window needs the same and is
+// reported the same way.
 if (!bashOk) process.exit(1);
+if (!ollamaOk) process.exit(1);
