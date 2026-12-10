@@ -112,6 +112,54 @@ async function measurePayload(ollama, file, model, timeoutMs) {
   return res.prompt_eval_count ?? 0;
 }
 
+/**
+ * Whether a model ever receives the harness instruction payload. An embedding model
+ * or a decision model is never handed the chat prompt, so charging it for that
+ * window would fail it for a job it does not do.
+ */
+function carriesPrompt(entry) {
+  const caps = (entry?.capabilities ?? []).map((c) => String(c).toLowerCase());
+  return caps.includes('completion');
+}
+
+/**
+ * Loads a model through the endpoint its own capability uses: an embedding model
+ * has no chat route, and a decision model has neither. Getting this wrong turns a
+ * fit check into a 400 from the server.
+ */
+async function warmUp(ollama, model, entry, timeoutMs) {
+  const caps = (entry?.capabilities ?? []).map((c) => String(c).toLowerCase());
+  const has = (name) => caps.includes(name);
+
+  if (has('embedding') && !has('completion')) {
+    await ollama.embed({ model, input: ['warm'] }, timeoutMs);
+    return;
+  }
+
+  if (has('decision') && !has('completion')) {
+    await ollama.decide(
+      {
+        model,
+        state: 'warm',
+        questions: {
+          warm: {
+            type: 'noul',
+            instructions: 'Is this text warm?',
+            options: [
+              { label: 'A', key: 'true' },
+              { label: 'B', key: 'false' },
+            ],
+          },
+        },
+      },
+      timeoutMs,
+    );
+    return;
+  }
+
+  await ollama.chat({ model, messages: [{ role: 'user', content: 'ok' }], stream: false, options: { num_predict: 1 } }, timeoutMs);
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
@@ -269,10 +317,13 @@ async function main() {
     const models = [...new Set(plan.filter((p) => !p.skipped).map((p) => p.model))];
     for (const model of models) {
       try {
-        await ollama.chat({ model, messages: [{ role: 'user', content: 'ok' }], stream: false, options: { num_predict: 1 } }, args.timeout);
+        await warmUp(ollama, model, installed.get(modelKey(model)), args.timeout);
         const entry = loadedEntry(await ollama.ps(), model);
         const live = residency(entry);
-        const verdict = fitCheck({ servedContext: live?.context_length, promptTokens: payloadTokens, maxTokens });
+        const promptFit = carriesPrompt(installed.get(modelKey(model)));
+        const verdict = promptFit
+          ? fitCheck({ servedContext: live?.context_length, promptTokens: payloadTokens, maxTokens })
+          : { ok: true, served: live?.context_length, reason: 'carries no harness prompt, so only memory applies' };
         const prediction = predictResidency({ modelBytes: sizes.get(modelKey(model)) ?? 0, host });
         results.push({
           purpose: 'fit',
@@ -282,11 +333,13 @@ async function main() {
           tokens: 0,
           detail: [
             prediction.known ? `before load: ${prediction.reason}` : null,
-            verdict.ok
-              ? `window ${verdict.served} holds ${payloadTokens} + ${maxTokens}`
-              : verdict.served == null
-                ? `no served context was reported, so ${payloadTokens} + ${maxTokens} cannot be checked`
-                : `${verdict.reason} (served ${verdict.served})`,
+            !promptFit
+              ? verdict.reason
+              : verdict.ok
+                ? `window ${verdict.served} holds ${payloadTokens} + ${maxTokens}`
+                : verdict.served == null
+                  ? `no served context was reported, so ${payloadTokens} + ${maxTokens} cannot be checked`
+                  : `${verdict.reason} (served ${verdict.served})`,
             live ? `measured ${live.gpu_pct}% on GPU` : null,
           ]
             .filter(Boolean)
