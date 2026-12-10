@@ -6,8 +6,8 @@ Answers one question per purpose for the local models this machine runs: does it
 | :--- | :--- |
 | **Problem** | A model's purpose was recorded once, by hand, in a note; the numbers behind it were measured in a session that has since ended, and nobody knows which window the server actually served. |
 | **Why** | The expensive failure is silent: a prompt longer than the served context is cut from the front, the task disappears, and the model is blamed. Pass or fail also cannot rank two models that both pass, which is exactly what a model choice needs. |
-| **What** | Purpose probes with a 0-100 fitness score and its components, a fit check with the shortfall in tokens, consumer role maps, and a dated payload figure. Not included: quality scoring, cloud providers, tuning, full agent-loop runs. |
-| **Verification** | `node --test tests/probes.test.mjs tests/fitness.test.mjs` (22 tests, no GPU) and one live consumer run that prints a scored table in under two minutes warm. |
+| **What** | Purpose probes with a 0-100 fitness score and its components, a host probe that predicts VRAM residency before a load, a fit check with the shortfall in tokens, consumer role maps, and a dated payload figure. Not included: quality scoring, cloud providers, tuning, full agent-loop runs. |
+| **Verification** | `node --test tests/probes.test.mjs tests/fitness.test.mjs tests/host.test.mjs` (30 tests, no GPU) and one live consumer run that prints a scored table in under two minutes warm. |
 
 ## Import for AI
 
@@ -45,7 +45,7 @@ The installer links `.agents/skills/<name>` into the user's agents home, so the 
 Unit, no GPU and no server:
 
 ```bash
-node --test tests/probes.test.mjs tests/fitness.test.mjs
+node --test tests/probes.test.mjs tests/fitness.test.mjs tests/host.test.mjs
 ```
 
 Live, one small model, after `ollama list` shows it:
@@ -66,7 +66,9 @@ node scripts/benchmark.mjs --fit --model gemma4:12b
 | `scripts/benchmark.mjs` | The CLI: arguments, the plan, the table, `--emit`, the exit codes |
 | `scripts/lib/probes.mjs` | One runner per purpose, the capability gate, and the pure judges the tests use |
 | `scripts/lib/fitness.mjs` | The 0-100 score, its weights, and the band rules |
+| `scripts/lib/host.mjs` | `nvidia-smi` and RAM, and the residency a model can expect before it is loaded |
 | `scripts/lib/ollama.mjs` | HTTP client, residency from `/api/ps`, the fit arithmetic, the chat-to-generate fallback |
 | `scripts/lib/png.mjs` | A dependency-free solid PNG for the vision probe |
 | `tests/probes.test.mjs` | Judge tests plus a fake Ollama that proves pass and fail |
 | `tests/fitness.test.mjs` | The scoring arithmetic, pinned so a changed weight breaks a test |
+| `tests/host.test.mjs` | Card parsing and the spill prediction |

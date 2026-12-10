@@ -40,8 +40,10 @@ const clamp01 = (n) => Math.min(1, Math.max(0, n));
  * @param {number} input.tokens     generated tokens, zero when the purpose has none
  * @param {number|null} input.servedContext  the context the server served, when measured
  * @param {number|null} input.requiredContext  payload plus output cap, when the fit matters
+ * @param {{known: boolean, fits: boolean, spill_bytes: number, model_bytes: number, reason: string}|null} input.memory
+ *        what the driver says about the cards, from `predictResidency`
  */
-export function fitness({ purpose, part, ms, tokens, evalMs = 0, servedContext = null, requiredContext = null }) {
+export function fitness({ purpose, part, ms, tokens, evalMs = 0, servedContext = null, requiredContext = null, memory = null }) {
   const components = [];
 
   const correctness = clamp01(part ?? 0);
@@ -76,22 +78,41 @@ export function fitness({ purpose, part, ms, tokens, evalMs = 0, servedContext =
     reason: speedReason,
   });
 
+  // Fit has two halves: the window the prompt travels through, and the cards the
+  // weights have to sit on. The weaker half is the answer.
   let fit = 1;
-  let fitReason = 'the harness prompt does not travel through this purpose';
-  if (FIT_PURPOSES.includes(purpose) && servedContext != null && requiredContext != null) {
-    fit = servedContext >= requiredContext ? 1 : 0;
-    fitReason = fit
-      ? `serves ${servedContext}, needs ${requiredContext}`
-      : `serves ${servedContext}, needs ${requiredContext}: the prompt would be cut`;
-  } else if (FIT_PURPOSES.includes(purpose)) {
-    fitReason = 'no window measured for this purpose';
+  const fitReasons = [];
+
+  if (FIT_PURPOSES.includes(purpose)) {
+    if (servedContext != null && requiredContext != null) {
+      const windowFits = servedContext >= requiredContext;
+      fit = Math.min(fit, windowFits ? 1 : 0);
+      fitReasons.push(
+        windowFits
+          ? `serves ${servedContext}, needs ${requiredContext}`
+          : `serves ${servedContext}, needs ${requiredContext}: the prompt would be cut`,
+      );
+    } else {
+      fitReasons.push('no window measured for this purpose');
+    }
+  } else {
+    fitReasons.push('the harness prompt does not travel through this purpose');
   }
+
+  if (memory?.known) {
+    // A small spill is a slowdown; a large one is a different machine. Half credit keeps the
+    // difference visible without pretending a model that spills 40% is fit.
+    const memoryValue = memory.fits ? 1 : memory.spill_bytes <= 0.25 * memory.model_bytes ? 0.5 : 0;
+    fit = Math.min(fit, memoryValue);
+    fitReasons.push(memory.reason);
+  }
+
   components.push({
     name: 'fit',
     weight: WEIGHTS.fit,
     value: fit,
     points: Math.round(WEIGHTS.fit * fit * 100),
-    reason: fitReason,
+    reason: fitReasons.join('; '),
   });
 
   const score = Math.round(components.reduce((sum, c) => sum + c.points, 0));

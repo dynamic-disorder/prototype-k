@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { client, installedModels, loadedEntry, residency, fitCheck, DEFAULT_BASE } from './lib/ollama.mjs';
 import { PROBES, PURPOSES, capabilityGap } from './lib/probes.mjs';
 import { fitness, band } from './lib/fitness.mjs';
+import { readHost, predictResidency } from './lib/host.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CONFIG_PATH = join(HERE, '..', 'models.json');
@@ -33,6 +34,7 @@ const USAGE = `Usage: node scripts/benchmark.mjs [options]
   --timeout <ms>       per-request timeout (default 600000)
   --json               machine-readable output
   --emit <file>        write the JSON report to a file a consumer can pick up
+  --host               print the cards and memory this machine reports, then exit
   --assert             exit 1 when any probe fails
   --list               print the purpose map and exit
   -h, --help           this text
@@ -54,6 +56,7 @@ function parseArgs(argv) {
     else if (a === '--timeout') args.timeout = Number(value());
     else if (a === '--json') args.json = true;
     else if (a === '--emit') args.emit = value();
+    else if (a === '--host') args.host = true;
     else if (a === '--assert') args.assert = true;
     else if (a === '--list') args.list = true;
     else if (a === '-h' || a === '--help') args.help = true;
@@ -99,6 +102,25 @@ async function main() {
   const ollama = client(args.base);
   const tags = await ollama.tags();
   const installed = new Set(installedModels(tags));
+  const sizes = new Map((tags?.models ?? []).map((m) => [m.name, Number(m.size) || 0]));
+  const host = readHost();
+
+  if (args.host) {
+    const free = host.cards.reduce((sum, card) => sum + card.free_bytes, 0);
+    const total = host.cards.reduce((sum, card) => sum + card.total_bytes, 0);
+    console.log(`| card | name | total | used | free |`);
+    console.log(`| ---: | :--- | ---: | ---: | ---: |`);
+    for (const card of host.cards) {
+      const gb = (n) => `${(n / 1024 ** 3).toFixed(1)} GB`;
+      console.log(`| ${card.index} | ${card.name} | ${gb(card.total_bytes)} | ${gb(card.used_bytes)} | ${gb(card.free_bytes)} |`);
+    }
+    console.log(
+      `\n${host.cards.length} card(s), ${(free / 1024 ** 3).toFixed(1)} GB free of ${(total / 1024 ** 3).toFixed(1)} GB; ` +
+        `RAM ${(host.ram.free_bytes / 1024 ** 3).toFixed(1)} free of ${(host.ram.total_bytes / 1024 ** 3).toFixed(1)} GB` +
+        `${host.failure ? ` (${host.failure})` : ''}`,
+    );
+    return 0;
+  }
 
   const plan = [];
   const caps = new Map(
@@ -175,6 +197,7 @@ async function main() {
         tokens: outcome.tokens ?? 0,
         servedContext,
         requiredContext: CONFIG.fit.dsh_payload_tokens + CONFIG.fit.max_tokens,
+        memory: (sizes.get(item.model) ?? 0) > 0 ? predictResidency({ modelBytes: sizes.get(item.model), host }) : null,
       });
 
       results.push({
@@ -206,17 +229,24 @@ async function main() {
         const entry = loadedEntry(await ollama.ps(), model);
         const live = residency(entry);
         const verdict = fitCheck({ servedContext: live?.context_length, promptTokens: payloadTokens, maxTokens });
+        const prediction = predictResidency({ modelBytes: sizes.get(model) ?? 0, host });
         results.push({
           purpose: 'fit',
           model,
           status: verdict.ok ? 'pass' : 'fail',
           ms: 0,
           tokens: 0,
-          detail: verdict.ok
-            ? `${verdict.reason}; ${live.gpu_pct}% on GPU`
-            : `${verdict.reason} (served ${verdict.served})`,
+          detail: [
+            prediction.known ? `before load: ${prediction.reason}` : null,
+            verdict.ok ? null : `${verdict.reason} (served ${verdict.served})`,
+            live ? `measured ${live.gpu_pct}% on GPU` : null,
+          ]
+            .filter(Boolean)
+            .join('; '),
           context: live?.context_length ?? null,
           gpu_pct: live?.gpu_pct ?? null,
+          predicted_gpu_share: prediction.known ? prediction.gpu_share : null,
+          predicted_spill_bytes: prediction.known ? prediction.spill_bytes : null,
         });
       } catch (error) {
         results.push({ purpose: 'fit', model, status: 'error', detail: String(error.message ?? error) });
@@ -224,7 +254,18 @@ async function main() {
     }
   }
 
-  const report = { generated: new Date().toISOString(), base: ollama.base, results };
+  const report = {
+    generated: new Date().toISOString(),
+    base: ollama.base,
+    host: {
+      source: host.source,
+      cards: host.cards.map((card) => ({ index: card.index, name: card.name, total_bytes: card.total_bytes, free_bytes: card.free_bytes })),
+      ram_bytes: host.ram.total_bytes,
+      ram_free_bytes: host.ram.free_bytes,
+      failure: host.failure,
+    },
+    results,
+  };
   if (args.emit) {
     writeFileSync(resolve(args.emit), JSON.stringify(report, null, 2) + '\n', 'utf8');
   }

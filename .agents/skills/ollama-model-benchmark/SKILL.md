@@ -33,6 +33,7 @@ Do not use it for:
 | Ollama server | reachable, any recent version | `curl -s http://127.0.0.1:11434/api/tags` returns JSON | `--base <url>` | every probe reports `error`; exit 2 |
 | A pulled model | at least one for the chosen purpose | `ollama list` | `--model <name>` | the plan is empty; exit 2 |
 | GPU | not required | `ollama ps` shows the placement | none | runs, several times slower; the probe still passes |
+| `nvidia-smi` | optional, any driver version | `node scripts/benchmark.mjs --host` prints the cards | none | the memory half of fit is not scored, and the report says why |
 | Warm model | optional | `ollama ps` shows it loaded | one `--purpose chat` first | a 36 GB model costs ~97 s of cold load before the first probe |
 
 The script has no dependencies and no `package.json`; `node --test` and `node` are the whole toolchain.
@@ -64,7 +65,9 @@ Pass or fail ranks nothing when two models both pass, so each run also scores th
 | :--- | ---: | :--- |
 | Correctness | 0.60 | the probe passed; a tools model that only wins turn 1 earns half |
 | Speed | 0.25 | generation reaches the purpose's reference (30 tok/s for chat and tools, 60 for classification, 25 for vision), or, for embeddings, two vectors in under 1 s |
-| Fit | 0.15 | the served window holds the DSH payload plus the output cap, for the purposes that carry it |
+| Fit | 0.15 | the served window holds the DSH payload for the purposes that carry it **and** the weights fit the cards' free memory after 2 GB of headroom |
+
+Fit is scored from the host, not only from the server: `--host` reads `nvidia-smi` and the operating system, and a model larger than the free VRAM is predicted to spill **before** it is loaded, which is the one estimate that saves a 97-second wait. A spill of up to a quarter of the model earns half the fit share, because it is a slowdown rather than a different machine; a larger one earns nothing. When the driver cannot be read, memory is simply not scored and the fit line says so.
 
 Bands: 80-100 `strong`, 60-79 `workable`, 40-59 `weak`, under 40 `unfit`. **Correctness gates the band**: a model that fails its probe is `unfit` however fast it is, so a fast wrong answer never reads as a candidate.
 

@@ -70,6 +70,29 @@ test('an embedding model is not charged for the harness payload', () => {
   assert.match(fit.reason, /does not travel/);
 });
 
+test('a model that cannot sit on the cards loses the fit share', () => {
+  const onCard = { known: true, fits: true, spill_bytes: 0, model_bytes: 8_000_000_000, reason: 'fits' };
+  const smallSpill = { known: true, fits: false, spill_bytes: 800_000_000, model_bytes: 8_000_000_000, reason: 'spills a little' };
+  const bigSpill = { known: true, fits: false, spill_bytes: 4_000_000_000, model_bytes: 8_000_000_000, reason: 'spills a lot' };
+
+  const fits = fitness({ ...strong, memory: onCard });
+  const spills = fitness({ ...strong, memory: smallSpill });
+  const buries = fitness({ ...strong, memory: bigSpill });
+
+  assert.equal(fits.components[2].value, 1);
+  assert.equal(spills.components[2].value, 0.5);
+  assert.equal(buries.components[2].value, 0);
+  assert.match(buries.components[2].reason, /spills a lot/);
+});
+
+test('the window and the cards are both required for a full fit', () => {
+  const host = { known: true, fits: true, spill_bytes: 0, model_bytes: 8_000_000_000, reason: 'fits the cards' };
+  const cut = fitness({ ...strong, servedContext: 16384, requiredContext: 30996, memory: host });
+  assert.equal(cut.components[2].value, 0);
+  assert.match(cut.components[2].reason, /would be cut/);
+  assert.match(cut.components[2].reason, /fits the cards/);
+});
+
 test('an unmeasured window leaves fit neutral instead of guessing', () => {
   const unknown = fitness({ ...strong, servedContext: null, requiredContext: null });
   assert.equal(unknown.components[2].value, 1);
