@@ -1,0 +1,44 @@
+{
+  "_comment": "Purpose-first map. Add a purpose, not a model, when the question is 'what can do this job'. A model that is configured here but not installed is skipped, never reported as a failure.",
+  "purposes": {
+    "tools": [
+      { "model": "gemma4:12b", "note": "handles tool layouts; the measured Claude Code default" },
+      { "model": "qwen3.5:9b", "note": "fast tool calls" },
+      { "model": "qwen4:35b-a3b-q4_K_M", "note": "36 GB; needs a 32768-token served context, else the prompt is cut" }
+    ],
+    "chat": [
+      { "model": "gemma4:12b", "note": "general local model" },
+      { "model": "qwen3.5:9b", "note": "snappy short turns" },
+      { "model": "qwen3.8:27b", "note": "bounded single-shot analysis" },
+      { "model": "ministral-3:8b", "note": "chat model for another repository" },
+      { "model": "ministral-3:3b", "note": "smaller comparison" }
+    ],
+    "vision": [
+      { "model": "llava:7b", "note": "image description" },
+      { "model": "qwen3.5:9b", "note": "vision toolkit route" }
+    ],
+    "embed": [{ "model": "nomic-embed-text:latest", "note": "embeddings" }],
+    "translate": [{ "model": "translategemma:12b", "note": "English to Finnish" }],
+    "decision": [
+      { "model": "tev1:4b", "note": "yes/no and labelled decisions over supplied text, answered as probabilities" }
+    ]
+  },
+  "fit": {
+    "_comment": "The DSH instruction payload grows with the rule set and the tool list. Re-measure it when DSH changes; every declared window must leave room for it plus the output cap.",
+    "dsh_payload_tokens": 22804,
+    "measured": "2026-12-11",
+    "max_tokens": 8192
+  },
+  "consumers": {
+    "_comment": "A consumer names the roles one repository weights, so its own model choice is measured with the same probes. Roles map to purposes: chat and compare to chat, embedding to embed, vision to vision. The human record of the same choice is the model inventory on the machines that keep one; this block is the machine-readable side of it.",
+    "snaerf": {
+      "record": "models the repository uses, per its settings file and its model inventory",
+      "roles": {
+        "chat": "ministral-3:8b",
+        "embedding": "nomic-embed-text:latest",
+        "vision": "llava:7b",
+        "compare": ["ministral-3:3b"]
+      }
+    }
+  }
+}
