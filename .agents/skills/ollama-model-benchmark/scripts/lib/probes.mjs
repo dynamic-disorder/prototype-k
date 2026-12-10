@@ -107,6 +107,36 @@ export function judgeClassify(text, labels = ['BUG', 'DOCS', 'QUESTION']) {
   return { pass: true, why: `chose ${hits[0]}` };
 }
 
+/**
+ * Judges a yes/no decision: the answer comes back as the probability of `true`,
+ * so the pass rule is the side above one half.
+ */
+export function judgeYesNo(body, key = 'refund') {
+  const answer = body?.answers?.[key];
+  if (!answer || typeof answer.noul !== 'number') return { pass: false, why: 'no yes/no answer returned' };
+  if (answer.noul < 0.5) return { pass: false, why: `said yes with only ${(answer.noul * 100).toFixed(0)}% confidence` };
+  return { pass: true, why: `yes at ${(answer.noul * 100).toFixed(0)}%` };
+}
+
+/**
+ * Judges a labelled decision: the answer names one of the criteria keys, with a
+ * probability for every option.
+ */
+export function judgeChoice(body, key = 'kind', expected = 'DOCS') {
+  const answer = body?.answers?.[key];
+  if (!answer || typeof answer.choice !== 'string') return { pass: false, why: 'no labelled answer returned' };
+  if (answer.choice !== expected) {
+    const shown = Object.entries(answer.probabilities ?? {})
+      .map(([label, p]) => `${label} ${(Number(p) * 100).toFixed(0)}%`)
+      .join(', ');
+    return { pass: false, why: `chose ${answer.choice} instead of ${expected} (${shown})` };
+  }
+  return {
+    pass: true,
+    why: `${answer.choice} at ${((answer.confidence ?? 0) * 100).toFixed(0)}% confidence`,
+  };
+}
+
 // ------------------------------------------------------------------ runners
 
 const READ_FILE = {
@@ -236,14 +266,16 @@ export const PROBES = {
   },
 
   async embed({ embed }, model, timeoutMs) {
-    const t0 = performance.now();
     const input = ['alpha', 'beta'];
+
+    // The embed answer reports no duration split, so the load is removed the only
+    // other way: one throwaway call to bring the model in, then measure the real one.
+    await embed({ model, input: ['warm'] }, timeoutMs);
+    const warmStart = performance.now();
     const res = await embed({ model, input }, timeoutMs);
     const judged = judgeEmbed(res, input);
-    // The embed answer reports its own load; subtracting it keeps a cold model from
-    // looking slower than it is, the same rule the chat probes follow.
-    const evalMs = res.total_duration && res.load_duration ? Math.round((res.total_duration - res.load_duration) / 1e6) : 0;
-    return { ...judged, ms: timed(t0), eval_ms: evalMs, tokens: 0 };
+
+    return { ...judged, ms: timed(warmStart), eval_ms: timed(warmStart), tokens: 0 };
   },
 
   async translate(clients, model, timeoutMs) {
@@ -274,14 +306,72 @@ export const PROBES = {
     const judged = judgeClassify(answer.text);
     return { ...judged, ms: timed(t0), tokens: answer.tokens, eval_ms: answer.eval_ms, load_ms: answer.load_ms };
   },
+
+  /**
+   * A decision model answers probabilities, not prose. Two requests, because one
+   * state carrying two facts makes the second question genuinely ambiguous: the
+   * refund request and the documentation complaint are judged separately.
+   */
+  async decision({ decide }, model, timeoutMs) {
+    const t0 = performance.now();
+
+    const yesNo = await decide(
+      {
+        model,
+        state: 'I want my money back for order 4412, it never arrived.',
+        questions: {
+          refund: {
+            type: 'noul',
+            instructions: 'Is a refund being requested?',
+            options: [
+              { label: 'A', key: 'true' },
+              { label: 'B', key: 'false' },
+            ],
+          },
+        },
+      },
+      timeoutMs,
+    );
+
+    const labelled = await decide(
+      {
+        model,
+        state: 'The install page says the context is 16k but the service runs 32k, so the page is wrong.',
+        questions: {
+          kind: {
+            type: 'choice',
+            instructions: 'Which kind of report is this?',
+            criteria: { BUG: 'a defect in the software', DOCS: 'wrong documentation', QUESTION: 'a question about usage' },
+            options: [
+              { label: 'A', key: 'BUG' },
+              { label: 'B', key: 'DOCS' },
+              { label: 'C', key: 'QUESTION' },
+            ],
+          },
+        },
+      },
+      timeoutMs,
+    );
+
+    const one = judgeYesNo(yesNo);
+    const two = judgeChoice(labelled);
+
+    return {
+      pass: one.pass && two.pass,
+      part: one.pass || two.pass ? (one.pass && two.pass ? 1 : 0.5) : 0,
+      why: `yes/no: ${one.why}; labelled: ${two.why}`,
+      ms: timed(t0),
+      tokens: (yesNo.usage?.input_tokens ?? 0) + (labelled.usage?.input_tokens ?? 0),
+    };
+  },
 };
 
 export const PURPOSES = Object.keys(PROBES);
 
 /**
  * What a model must declare before a probe is worth running, in the server's own
- * capability words. A model that declares only `decision` has no probe here; it is
- * skipped with that reason, never reported as a failure of the model.
+ * capability words. A model that declares only `decision` is a decision model: it
+ * runs that probe, and is skipped for the prose purposes with the reason shown.
  */
 export const REQUIRED_CAPABILITIES = {
   tools: ['tools'],
@@ -289,7 +379,8 @@ export const REQUIRED_CAPABILITIES = {
   vision: ['vision'],
   embed: ['embedding'],
   translate: ['completion'],
-  classify: ['completion', 'decision'],
+  classify: ['completion'],
+  decision: ['decision'],
 };
 
 /** Why a purpose cannot run on a model, or null when it can. */

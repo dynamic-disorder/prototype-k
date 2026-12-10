@@ -27,11 +27,19 @@ export function client(base = DEFAULT_BASE) {
     base: root,
     chat: (body, timeoutMs = 600_000) => post('/api/chat', body, timeoutMs),
     generate: (body, timeoutMs = 600_000) => post('/api/generate', body, timeoutMs),
+    decide: (body, timeoutMs = 600_000) => post('/v1/systemone', body, timeoutMs),
     embed: (body, timeoutMs = 300_000) => post('/api/embed', body, timeoutMs),
     ps: () => get('/api/ps'),
     tags: () => get('/api/tags'),
     show: (name) => post('/api/show', { model: name }, 30_000),
+    version: () => get('/api/version'),
   };
+}
+
+/** `nomic-embed-text` and `nomic-embed-text:latest` are one model, and so are these keys. */
+export function modelKey(name) {
+  const text = String(name ?? '');
+  return (text.endsWith(':latest') ? text.slice(0, -':latest'.length) : text).toLowerCase();
 }
 
 /**

@@ -19,7 +19,9 @@
     ],
     "embed": [{ "model": "nomic-embed-text:latest", "note": "embeddings" }],
     "translate": [{ "model": "translategemma:12b", "note": "English to Finnish" }],
-    "classify": [{ "model": "tev1:4b", "note": "decision and classification" }]
+    "decision": [
+      { "model": "tev1:4b", "note": "yes/no and labelled decisions over supplied text, answered as probabilities" }
+    ]
   },
   "fit": {
     "_comment": "The DSH instruction payload grows with the rule set and the tool list. Re-measure it when DSH changes; every declared window must leave room for it plus the output cap.",

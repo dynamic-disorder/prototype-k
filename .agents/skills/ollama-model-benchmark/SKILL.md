@@ -1,6 +1,6 @@
 ---
 name: ollama-model-benchmark
-description: Quick, purpose-driven benchmark of local Ollama models for the jobs this machine actually gives them - tool calling, chat, vision, embeddings, translation, classification - plus the fit check that proves a model's declared context window can hold the DeepSeek Harness payload the server really serves. Use when asked to benchmark an Ollama model, to check whether a local model can do tool calls or vision, to compare local models by purpose, to find which installed model suits a job, or when a local model answers "I don't see a task" inside the harness.
+description: Quick, purpose-driven benchmark of local Ollama models for the jobs this machine actually gives them - tool calling, chat, vision, embeddings, translation, classification and yes/no or labelled decisions - plus the fit check that proves a model's declared context window can hold the DeepSeek Harness payload the server really serves, and a host probe that predicts whether the weights fit the cards. Use when asked to benchmark an Ollama model, to check whether a local model can do tool calls or vision, to compare local models by purpose, to find which installed model suits a job, or when a local model answers "I don't see a task" inside the harness.
 ---
 
 # ollama-model-benchmark
@@ -104,12 +104,13 @@ The `tools` probe proves two turns, not a long loop: a model that passes can sti
 
 ## Verification & Outputs
 
-The run prints one markdown table and a count line: `N pass, N fail, N error, N skipped | fitness: N strong, N workable`.
+The run prints one markdown table and a count line: `N pass, N fail, N error, N skipped | fitness: N strong, N workable`. The header above the table is the metadata a result needs to be aged: the local date and time zone, the Ollama version and endpoint, the cards and free memory, the payload figure with its source, and each model's parameter count and quantisation. `--emit` writes the same facts as JSON.
 
 | Check | Expected |
 | :--- | :--- |
-| `node --test tests/probes.test.mjs tests/fitness.test.mjs` | 22 tests pass, no GPU needed |
-| `node scripts/benchmark.mjs --list` | six purposes, and the consumer roles |
+| `node --test tests/probes.test.mjs tests/fitness.test.mjs tests/host.test.mjs` | all pass, with no GPU and no model |
+| `node scripts/benchmark.mjs --host` | one row per card, free VRAM, and RAM |
+| `node scripts/benchmark.mjs --list` | the purposes, and the consumer roles |
 | `node scripts/benchmark.mjs --purpose chat --model <small model>` | one row, `pass`, a fitness score, under 60 s warm |
 | `node scripts/benchmark.mjs --consumer snaerf` | four rows: chat, embedding, vision and the comparison model |
 | `node scripts/benchmark.mjs --fit --payload-tokens 22804 --model <36 GB model>` | `pass` only when the served context is at least payload + output cap |

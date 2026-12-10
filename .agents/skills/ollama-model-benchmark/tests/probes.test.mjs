@@ -12,6 +12,9 @@ import {
   judgeEmbed,
   judgeTranslate,
   judgeClassify,
+  judgeYesNo,
+  judgeChoice,
+  capabilityGap,
   toolCalls,
   PROBES,
 } from '../scripts/lib/probes.mjs';
@@ -66,6 +69,28 @@ test('classify judge wants exactly one label', () => {
   assert.equal(judgeClassify('DOCS').pass, true);
   assert.equal(judgeClassify('BUG or DOCS').pass, false);
   assert.equal(judgeClassify('nonsense').pass, false);
+});
+
+test('decision judges read probabilities, not prose', () => {
+  assert.equal(judgeYesNo({ answers: { refund: { type: 'noul', noul: 0.98 } } }).pass, true);
+  assert.match(judgeYesNo({ answers: { refund: { noul: 0.98 } } }).why, /yes at 98%/);
+  assert.equal(judgeYesNo({ answers: { refund: { noul: 0.4 } } }).pass, false);
+  assert.equal(judgeYesNo({}).pass, false);
+
+  const docs = { answers: { kind: { type: 'choice', choice: 'DOCS', probabilities: { BUG: 0.25, DOCS: 0.74 }, confidence: 0.6 } } };
+  assert.equal(judgeChoice(docs).pass, true);
+  assert.match(judgeChoice(docs).why, /DOCS at 60%/);
+
+  const bug = { answers: { kind: { choice: 'BUG', probabilities: { BUG: 0.67, DOCS: 0.25 } } } };
+  assert.equal(judgeChoice(bug).pass, false);
+  assert.match(judgeChoice(bug).why, /chose BUG instead of DOCS/);
+  assert.equal(judgeChoice({}).pass, false);
+});
+
+test('a decision model is not asked a prose question', () => {
+  assert.match(capabilityGap('classify', ['decision']), /needs completion/);
+  assert.equal(capabilityGap('decision', ['decision']), null);
+  assert.match(capabilityGap('decision', ['completion']), /needs decision/);
 });
 
 test('fit arithmetic refuses a window the payload cannot fit', () => {

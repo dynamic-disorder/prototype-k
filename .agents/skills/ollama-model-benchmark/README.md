@@ -1,13 +1,13 @@
 # ollama-model-benchmark
 
-Answers one question per purpose for the local models this machine runs: does it do the job, in how long, and can it hold the harness prompt at all. Six bounded probes — tools, chat, vision, embed, translate, classify — score each model's **fitness** for that purpose out of 100, and a `fit` check rejects a window the server serves but does not honour. A consumer block names the roles one repository weights, so its own model choice is measured by the same probes.
+Answers one question per purpose for the local models this machine runs: does it do the job, in how long, and can it hold the harness prompt at all. Seven bounded probes — tools, chat, vision, embed, translate, classify — score each model's **fitness** for that purpose out of 100, and a `fit` check rejects a window the server serves but does not honour. A consumer block names the roles one repository weights, so its own model choice is measured by the same probes.
 
 | | |
 | :--- | :--- |
 | **Problem** | A model's purpose was recorded once, by hand, in a note; the numbers behind it were measured in a session that has since ended, and nobody knows which window the server actually served. |
 | **Why** | The expensive failure is silent: a prompt longer than the served context is cut from the front, the task disappears, and the model is blamed. Pass or fail also cannot rank two models that both pass, which is exactly what a model choice needs. |
 | **What** | Purpose probes with a 0-100 fitness score and its components, a host probe that predicts VRAM residency before a load, a fit check with the shortfall in tokens, consumer role maps, and a dated payload figure. Not included: quality scoring, cloud providers, tuning, full agent-loop runs. |
-| **Verification** | `node --test tests/probes.test.mjs tests/fitness.test.mjs tests/host.test.mjs` (30 tests, no GPU) and one live consumer run that prints a scored table in under two minutes warm. |
+| **Verification** | `node --test tests/probes.test.mjs tests/fitness.test.mjs tests/host.test.mjs` (no GPU and no model needed) and one live consumer run that prints a scored table in under two minutes warm. |
 
 ## Import for AI
 
@@ -15,16 +15,16 @@ Linux and macOS, from the umbrella checkout:
 
 ```bash
 cd "$DYNAMIC_DISORDER_ROOT/prototype-k"
+node scripts/install-global.mjs --write
 node scripts/install-global.mjs
-node scripts/install-global.mjs --check
 ```
 
 Windows PowerShell, same checkout:
 
 ```powershell
 cd $env:DYNAMIC_DISORDER_ROOT\prototype-k
+node scripts/install-global.mjs --write
 node scripts/install-global.mjs
-node scripts/install-global.mjs --check
 ```
 
 The installer links `.agents/skills/<name>` into the user's agents home, so the skill is visible to every session on the machine without a copy. A skill added to the checkout is invisible until that command runs.

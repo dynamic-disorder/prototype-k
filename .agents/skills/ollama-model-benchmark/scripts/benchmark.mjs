@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { client, installedModels, loadedEntry, residency, fitCheck, DEFAULT_BASE } from './lib/ollama.mjs';
+import { client, modelKey, loadedEntry, residency, fitCheck, DEFAULT_BASE } from './lib/ollama.mjs';
 import { PROBES, PURPOSES, capabilityGap } from './lib/probes.mjs';
 import { fitness, band } from './lib/fitness.mjs';
 import { readHost, predictResidency } from './lib/host.mjs';
@@ -74,17 +74,41 @@ function printMap(config) {
   }
   console.log('purpose    model                    note');
   console.log(rows.join('\n'));
+
+  const consumers = Object.entries(config.consumers ?? {}).filter(([name]) => !name.startsWith('_'));
+  if (consumers.length) {
+    console.log('\nconsumer   role        model');
+    for (const [name, entry] of consumers) {
+      for (const [role, models] of Object.entries(entry.roles ?? {})) {
+        rows.length = 0;
+        const listed = Array.isArray(models) ? models : [models];
+        for (const model of listed) console.log(`  ${name.padEnd(10)} ${role.padEnd(11)} ${model}`);
+      }
+    }
+  }
 }
 
 /** Tokens in a captured payload, measured by the server, not estimated from characters. */
 async function measurePayload(ollama, file, model, timeoutMs) {
   const parsed = JSON.parse(readFileSync(file, 'utf8'));
   const body = Array.isArray(parsed) ? parsed[0] : parsed;
-  const messages = body.messages ?? body;
+
+  // The capture carries the tool list and the system instruction as well as the
+  // messages; dropping them would undercount exactly the part the fit check guards.
   const res = await ollama.chat(
-    { model, messages, stream: false, think: false, options: { num_predict: 1, temperature: 0 } },
+    {
+      model,
+      messages: body.messages ?? body,
+      ...(body.tools ? { tools: body.tools } : {}),
+      ...(body.system ? { system: body.system } : {}),
+      ...(body.format ? { format: body.format } : {}),
+      stream: false,
+      think: false,
+      options: { num_predict: 1, temperature: 0 },
+    },
     timeoutMs,
   );
+
   return res.prompt_eval_count ?? 0;
 }
 
@@ -101,9 +125,10 @@ async function main() {
 
   const ollama = client(args.base);
   const tags = await ollama.tags();
-  const installed = new Set(installedModels(tags));
-  const sizes = new Map((tags?.models ?? []).map((m) => [m.name, Number(m.size) || 0]));
+  const installed = new Map((tags?.models ?? []).map((m) => [modelKey(m.name), m]));
+  const sizes = new Map((tags?.models ?? []).map((m) => [modelKey(m.name), Number(m.size) || 0]));
   const host = readHost();
+  const version = await ollama.version().catch(() => null);
 
   if (args.host) {
     const free = host.cards.reduce((sum, card) => sum + card.free_bytes, 0);
@@ -123,9 +148,6 @@ async function main() {
   }
 
   const plan = [];
-  const caps = new Map(
-    (tags?.models ?? []).map((m) => [m.name, (m.capabilities ?? []).map((c) => String(c).toLowerCase())]),
-  );
 
   // A consumer states which roles one repository weights; the roles reuse the
   // same probes, so its model choice is measured the same way as everything else.
@@ -151,18 +173,35 @@ async function main() {
     }
   }
 
+  // `--fit --model X` asks one question about one model; there is no probe to run,
+  // and demanding a purpose would make the documented command impossible.
+  if (args.fit && args.models.length) {
+    for (const model of args.models) {
+      plan.push({ purpose: 'fit', model, fitOnly: true });
+    }
+  }
+
   const deduped = [];
   const seen = new Set();
   for (const item of plan) {
-    const key = `${item.purpose}|${item.model}`;
+    const key = `${item.purpose}|${modelKey(item.model)}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    if (!installed.has(item.model)) {
+
+    const entry = installed.get(modelKey(item.model));
+    if (!entry) {
       deduped.push({ ...item, skipped: 'not installed' });
       continue;
     }
-    const gap = capabilityGap(item.purpose, caps.get(item.model) ?? []);
-    deduped.push(gap ? { ...item, skipped: gap } : item);
+
+    // A fit-only row is about memory and the window, which every model has.
+    if (item.fitOnly) {
+      deduped.push({ ...item, model: entry.name });
+      continue;
+    }
+
+    const gap = capabilityGap(item.purpose, entry.capabilities ?? []);
+    deduped.push(gap ? { ...item, model: entry.name, skipped: gap } : { ...item, model: entry.name });
   }
   if (!deduped.length) throw new Error('nothing to run: pass --purpose, --all, --consumer, or --model');
   plan.length = 0;
@@ -174,9 +213,12 @@ async function main() {
       results.push({ purpose: item.purpose, model: item.model, status: 'skipped', detail: item.skipped });
       continue;
     }
+    if (item.fitOnly) {
+      continue;
+    }
     try {
       const outcome = await PROBES[item.purpose](
-        { chat: ollama.chat, embed: ollama.embed, generate: ollama.generate },
+        { chat: ollama.chat, embed: ollama.embed, generate: ollama.generate, decide: ollama.decide },
         item.model,
         args.timeout,
       );
@@ -197,7 +239,7 @@ async function main() {
         tokens: outcome.tokens ?? 0,
         servedContext,
         requiredContext: CONFIG.fit.dsh_payload_tokens + CONFIG.fit.max_tokens,
-        memory: (sizes.get(item.model) ?? 0) > 0 ? predictResidency({ modelBytes: sizes.get(item.model), host }) : null,
+        memory: (sizes.get(modelKey(item.model)) ?? 0) > 0 ? predictResidency({ modelBytes: sizes.get(modelKey(item.model)), host }) : null,
       });
 
       results.push({
@@ -215,12 +257,14 @@ async function main() {
     }
   }
 
+  // Measured once: the figure the fit check and the run metadata both report.
+  const payloadTokens =
+    args.payloadTokens ??
+    (args.payload
+      ? await measurePayload(ollama, resolve(args.payload), args.models[0] ?? plan.find((p) => !p.skipped)?.model, args.timeout)
+      : CONFIG.fit.dsh_payload_tokens);
+
   if (args.fit) {
-    const payloadTokens =
-      args.payloadTokens ??
-      (args.payload
-        ? await measurePayload(ollama, resolve(args.payload), args.models[0] ?? plan.find((p) => !p.skipped)?.model, args.timeout)
-        : CONFIG.fit.dsh_payload_tokens);
     const maxTokens = CONFIG.fit.max_tokens;
     const models = [...new Set(plan.filter((p) => !p.skipped).map((p) => p.model))];
     for (const model of models) {
@@ -229,7 +273,7 @@ async function main() {
         const entry = loadedEntry(await ollama.ps(), model);
         const live = residency(entry);
         const verdict = fitCheck({ servedContext: live?.context_length, promptTokens: payloadTokens, maxTokens });
-        const prediction = predictResidency({ modelBytes: sizes.get(model) ?? 0, host });
+        const prediction = predictResidency({ modelBytes: sizes.get(modelKey(model)) ?? 0, host });
         results.push({
           purpose: 'fit',
           model,
@@ -238,7 +282,11 @@ async function main() {
           tokens: 0,
           detail: [
             prediction.known ? `before load: ${prediction.reason}` : null,
-            verdict.ok ? null : `${verdict.reason} (served ${verdict.served})`,
+            verdict.ok
+              ? `window ${verdict.served} holds ${payloadTokens} + ${maxTokens}`
+              : verdict.served == null
+                ? `no served context was reported, so ${payloadTokens} + ${maxTokens} cannot be checked`
+                : `${verdict.reason} (served ${verdict.served})`,
             live ? `measured ${live.gpu_pct}% on GPU` : null,
           ]
             .filter(Boolean)
@@ -254,9 +302,25 @@ async function main() {
     }
   }
 
+  // A result without its run is a number nobody can age: the date, the server, the
+  // settings and the models' own details travel with it.
+  const now = new Date();
+  const used = new Set(plan.map((item) => modelKey(item.model)));
   const report = {
-    generated: new Date().toISOString(),
-    base: ollama.base,
+    generated: now.toISOString(),
+    run: {
+      at_local: now.toString(),
+      time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      ollama_version: version?.version ?? null,
+      base: ollama.base,
+      settings: {
+        payload_tokens: payloadTokens,
+        payload_source: args.payload ? resolve(args.payload) : args.payloadTokens ? 'flag' : CONFIG.fit.measured,
+        output_cap: CONFIG.fit.max_tokens,
+        temperature: 0,
+        timeout_ms: args.timeout,
+      },
+    },
     host: {
       source: host.source,
       cards: host.cards.map((card) => ({ index: card.index, name: card.name, total_bytes: card.total_bytes, free_bytes: card.free_bytes })),
@@ -264,6 +328,16 @@ async function main() {
       ram_free_bytes: host.ram.free_bytes,
       failure: host.failure,
     },
+    models: [...installed.values()]
+      .filter((entry) => used.has(modelKey(entry.name)))
+      .map((entry) => ({
+        name: entry.name,
+        size_bytes: Number(entry.size) || null,
+        parameter_size: entry.details?.parameter_size ?? null,
+        quantization: entry.details?.quantization_level ?? null,
+        declared_context: entry.details?.context_length ?? null,
+        capabilities: entry.capabilities ?? [],
+      })),
     results,
   };
   if (args.emit) {
@@ -273,6 +347,25 @@ async function main() {
   if (args.json) {
     console.log(JSON.stringify(report, null, 2));
   } else {
+    const free = host.cards.reduce((sum, card) => sum + card.free_bytes, 0);
+    const total = host.cards.reduce((sum, card) => sum + card.total_bytes, 0);
+    const gb = (n) => `${(n / 1024 ** 3).toFixed(1)} GB`;
+
+    // The header is the metadata: a table of scores with no date and no machine
+    // cannot be aged, and the same model measures differently on another box.
+    console.log(`run ${report.run.at_local} (${report.run.time_zone})`);
+    console.log(
+      `server ollama ${report.run.ollama_version ?? 'unknown'} at ${report.run.base}; ` +
+        `host ${host.cards.length} card(s), ${gb(free)} free of ${gb(total)}, RAM ${gb(host.ram.free_bytes)} free of ${gb(host.ram.total_bytes)}`,
+    );
+    console.log(
+      `settings payload ${payloadTokens} tokens (${report.run.settings.payload_source}), output cap ${CONFIG.fit.max_tokens}, temperature 0`,
+    );
+    if (report.models.length) {
+      console.log(`models ${report.models.map((m) => `${m.name} ${m.parameter_size ?? '?'} ${m.quantization ?? '?'}`).join('; ')}`);
+    }
+    console.log('');
+
     console.log('| purpose | model | result | fitness | band | ms | tokens | detail |');
     console.log('| :--- | :--- | :--- | ---: | :--- | ---: | ---: | :--- |');
     for (const r of results) {
