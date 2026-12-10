@@ -35,6 +35,13 @@ localModels:
   - id: gemma4:12b
     contextWindow: 32768
     maxTokens: 8192
+  # 2026-12-10: declared so the picker cannot assume a 1,000,000-token window against a
+  # 32,768-token server. It calls tools on the raw API but fails its first turn in the
+  # harness, so it is listed for capacity, not as an authorized route. See
+  # local-llm-stack: local_dev/2026-12-10_qwen4-35b-dsh-tooling-benchmark.md
+  - id: qwen4:35b-a3b-q4_K_M
+    contextWindow: 32768
+    maxTokens: 8192
   - id: bonsai-2:9b
 
 # The fallback window for a local model that does not state its own. It is a bound, not the service
