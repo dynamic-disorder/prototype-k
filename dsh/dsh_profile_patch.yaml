@@ -43,6 +43,15 @@ localModels:
   - id: qwen4:35b-a3b-q4_K_M
     contextWindow: 32768
     maxTokens: 8192
+    # Ollama honours `reasoning_effort: "none"` as "do not think" (measured 2026-12-12: zero
+    # reasoning characters, 53 output tokens against 67 with thinking on). Without this mapping the
+    # "off" level sends no parameter at all, which leaves the model's default — high — in place, and
+    # a high-effort thinking turn spends the whole 8,192-token output budget before it answers.
+    reasoningEfforts:
+      off: none
+      low: low
+      medium: medium
+      high: high
   - id: bonsai-2:9b
 
 # The fallback window for a local model that does not state its own. It is a bound, not the service

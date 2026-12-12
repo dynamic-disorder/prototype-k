@@ -185,6 +185,11 @@ const localModels = (template.localModels ?? [])
       contextWindow: entry.contextWindow ?? localContextWindow,
     };
     if (entry.maxTokens !== undefined) model.maxTokens = entry.maxTokens;
+
+    // A local model that can think needs its level map carried through, or every render silently
+    // strips it and the "off" level falls back to sending no parameter at all.
+    if (entry.reasoningEfforts !== undefined) model.reasoningEfforts = entry.reasoningEfforts;
+
     return model;
   });
 const visionModel = (template.visionModels ?? []).find((id) => ollama.names.has(id)) ?? null;
