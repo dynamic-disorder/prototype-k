@@ -317,6 +317,16 @@ async function main() {
     const models = [...new Set(plan.filter((p) => !p.skipped).map((p) => p.model))];
     for (const model of models) {
       try {
+        // Re-read the cards and the residency list just before the load: the probes above have
+        // loaded and evicted models, so the start-of-run snapshot no longer describes free VRAM.
+        // Memory another model holds counts as freeable, because the server evicts it to make room.
+        // Without that, a warm 27B made a 5 GB model read "2.6 GB spills" and then measure
+        // "100% on GPU" in the same row.
+        const hostBefore = readHost();
+        const beforeLoad = await ollama.ps();
+        const evictableBytes = (beforeLoad.models ?? [])
+          .filter((held) => modelKey(held.name ?? held.model) !== modelKey(model))
+          .reduce((sum, held) => sum + (held.size ?? 0), 0);
         await warmUp(ollama, model, installed.get(modelKey(model)), args.timeout);
         const entry = loadedEntry(await ollama.ps(), model);
         const live = residency(entry);
@@ -324,7 +334,11 @@ async function main() {
         const verdict = promptFit
           ? fitCheck({ servedContext: live?.context_length, promptTokens: payloadTokens, maxTokens })
           : { ok: true, served: live?.context_length, reason: 'carries no harness prompt, so only memory applies' };
-        const prediction = predictResidency({ modelBytes: sizes.get(modelKey(model)) ?? 0, host });
+        const prediction = predictResidency({
+          modelBytes: sizes.get(modelKey(model)) ?? 0,
+          host: hostBefore.cards?.length ? hostBefore : host,
+          evictableBytes,
+        });
         results.push({
           purpose: 'fit',
           model,

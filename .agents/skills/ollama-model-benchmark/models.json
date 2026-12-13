@@ -4,18 +4,22 @@
     "tools": [
       { "model": "gemma4:12b", "note": "handles tool layouts; the measured Claude Code default" },
       { "model": "qwen3.5:9b", "note": "fast tool calls" },
-      { "model": "qwen4:35b-a3b-q4_K_M", "note": "36 GB; needs a 32768-token served context, else the prompt is cut" }
+      { "model": "qwen4:35b-a3b-q4_K_M", "note": "36 GB; needs a 32768-token served context, else the prompt is cut" },
+      { "model": "bonsai-2:9b", "note": "9B ternary at Q2_0; held both tool turns on 2026-12-13" },
+      { "model": "lfm2.5:8b", "note": "8B-A1B edge model; reasons in-band, so it needs ~400 tokens before the call" }
     ],
     "chat": [
       { "model": "gemma4:12b", "note": "general local model" },
       { "model": "qwen3.5:9b", "note": "snappy short turns" },
       { "model": "qwen3.8:27b", "note": "bounded single-shot analysis" },
       { "model": "ministral-3:8b", "note": "chat model for another repository" },
-      { "model": "ministral-3:3b", "note": "smaller comparison" }
+      { "model": "ministral-3:3b", "note": "smaller comparison" },
+      { "model": "lfm2.5:8b", "note": "text only, no vision; writes its reasoning into the reply, so a one-number answer cost 62 tokens" }
     ],
     "vision": [
       { "model": "llava:7b", "note": "image description" },
-      { "model": "qwen3.5:9b", "note": "vision toolkit route" }
+      { "model": "qwen3.5:9b", "note": "vision toolkit route" },
+      { "model": "bonsai-2:9b", "note": "named the colour on 2026-12-13; text and image input" }
     ],
     "embed": [{ "model": "nomic-embed-text:latest", "note": "embeddings" }],
     "translate": [{ "model": "translategemma:12b", "note": "English to Finnish" }],

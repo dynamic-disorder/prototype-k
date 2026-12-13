@@ -169,13 +169,34 @@ function timed(t0) {
   return Math.round(performance.now() - t0);
 }
 
+/**
+ * Room for the call, not just for a sentence. A model that writes its reasoning into the content
+ * channel spends hundreds of tokens before it emits `tool_calls` — `lfm2.5:8b` returns the correct
+ * `word_count` at 512 tokens and is cut mid-`<think>` at 128 — so a tight cap turns a working model
+ * into a reported failure.
+ */
+const TOOL_BUDGET = 512;
+
+/**
+ * Names what a budget cut means, so a truncated reply is not read as "answered in prose instead".
+ *
+ * @param {{pass: boolean, why: string}} judge
+ * @param {object} response the raw /api/chat body
+ * @param {number} budget
+ */
+export function budgetWhy(judge, response, budget = TOOL_BUDGET) {
+  if (judge.pass || response?.done_reason !== 'length') return judge.why;
+  const inThink = String(response?.message?.content ?? '').includes('<think');
+  return `${judge.why}: the ${budget}-token budget ended${inThink ? ' inside a <think> block the model writes into the content channel' : ' before the call'}`;
+}
+
 async function runToolTurns(chat, model, timeoutMs, t0) {
   const first = await chat(
     {
       model,
       stream: false,
       think: false,
-      options: { ...PROBE_OPTIONS, num_predict: 128 },
+      options: { ...PROBE_OPTIONS, num_predict: TOOL_BUDGET },
       tools: [READ_FILE, WORD_COUNT],
       messages: [
         { role: 'system', content: AGENT_SYSTEM },
@@ -185,7 +206,9 @@ async function runToolTurns(chat, model, timeoutMs, t0) {
     timeoutMs,
   );
   const one = judgeTools(toolCalls(first.message));
-  if (!one.pass) return { pass: false, why: `turn 1: ${one.why}`, ms: timed(t0), tokens: first.eval_count };
+  if (!one.pass) {
+    return { pass: false, why: `turn 1: ${budgetWhy(one, first)}`, ms: timed(t0), tokens: first.eval_count };
+  }
 
   const content = 'forty-two widgets';
   const second = await chat(
@@ -193,7 +216,7 @@ async function runToolTurns(chat, model, timeoutMs, t0) {
       model,
       stream: false,
       think: false,
-      options: { ...PROBE_OPTIONS, num_predict: 128 },
+      options: { ...PROBE_OPTIONS, num_predict: TOOL_BUDGET },
       tools: [READ_FILE, WORD_COUNT],
       messages: [
         { role: 'system', content: AGENT_SYSTEM },
@@ -209,7 +232,7 @@ async function runToolTurns(chat, model, timeoutMs, t0) {
   return {
     pass: two.pass,
     part: two.pass ? 1 : 0.5,
-    why: `turn 1: ${one.why}; turn 2: ${two.why}`,
+    why: `turn 1: ${one.why}; turn 2: ${budgetWhy(two, second)}`,
     ms: timed(t0),
     eval_ms: Math.round(((first.eval_duration ?? 0) + (second.eval_duration ?? 0)) / 1e6),
     load_ms: Math.round((first.load_duration ?? 0) / 1e6),
