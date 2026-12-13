@@ -190,6 +190,10 @@ const localModels = (template.localModels ?? [])
     // strips it and the "off" level falls back to sending no parameter at all.
     if (entry.reasoningEfforts !== undefined) model.reasoningEfforts = entry.reasoningEfforts;
 
+    // The same failure for modalities: a vision model whose `input` is stripped answers
+    // UNSUPPORTED_CONTENT the moment an image is attached, and the picker shows a text-only model.
+    if (entry.input !== undefined) model.input = entry.input;
+
     return model;
   });
 const visionModel = (template.visionModels ?? []).find((id) => ollama.names.has(id)) ?? null;
