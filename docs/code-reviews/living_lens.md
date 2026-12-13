@@ -87,6 +87,7 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 - A packaging claim names the artifact, not the version: npm registry metadata and a GitHub release tarball for the same version can declare different dependency ranges, and both can be true of the artifact each describes (review of local-llm-stack 2026-12-06).
 - A verification command in a document is run on the platform the document targets: a placeholder path or a shell that cannot parse the line leaves the only proof of the behaviour un-runnable (review of local-llm-stack 2026-12-06).
 - A test that asserts a count inside a fixed time window measures the timer's granularity, not the behaviour: derive the end from the stream, or from a fake clock, and keep only a failure deadline (review of snaerf 2026-12-06).
+- Verify a citation by grepping the cited source for the term: a source about the same subject is not a source that defines it (review of presentation-demystify-ai 2026-12-14).
 
 ## Repository lenses
 
@@ -103,6 +104,7 @@ defects of that tree. The skill reads it from there; a clone does not carry it.
 | no-hype-ai | `no-hype-ai_living_lens.md` | Citation engine and gates; absence is not `false` |
 | prototype-k | `prototype-k_living_lens.md` | The machine-wide gate and installers; escaped input and binary files |
 | snaerf | `snaerf_living_lens.md` | Large multi-host solution; boundaries and stream contracts |
+| presentation-demystify-ai | `presentation-demystify-ai_living_lens.md` | A talk: timing arithmetic, citations and liftable claims, no shipped code yet |
 
 ## Round log
 
@@ -110,3 +112,4 @@ defects of that tree. The skill reads it from there; a clone does not carry it.
 | :--- | :--- | :--- |
 | 2026-12-05 | cliutils, csv-translations, filenametools, local-llm-stack, mediarenamer, no-hype-ai, prototype-k, snaerf | A failure path with no assertion and no exit code is the most common defect: four repositories reported success after a failed or skipped operation. The review method now requires an executable negative case for every gate and every error path. |
 | 2026-12-05 (round 2) | the same eight | The fixes carried their own defects where a contract changed: a cache key without the model, a rotated log the report could not see, a scanner that read git's verbose diff. The independent pass did not return; the round ran on the lenses alone and says so. |
+| 2026-12-14 | presentation-demystify-ai | A document's own numbers are claims: a re-scope invalidated a fraction, a cut list contradicted the timing table it paid for, and a slide count appeared where the repository forbids one. The documentation check now starts by recomputing every number the change set states about itself. |
