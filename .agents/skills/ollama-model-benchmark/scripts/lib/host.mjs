@@ -70,9 +70,13 @@ function defaultRun(command, args) {
 /**
  * Whether a model can be expected to sit on the cards, given what the driver reports now.
  *
- * @param {{modelBytes: number, host: object, headroomBytes?: number}} input
+ * `evictableBytes` is memory another model holds that the server will free to make room. Free
+ * VRAM alone answers the wrong question: on a machine that holds one model at a time, a warm 27B
+ * leaves 4 GB free, so a 5 GB model is predicted to spill and then loads at 100% GPU anyway.
+ *
+ * @param {{modelBytes: number, host: object, headroomBytes?: number, evictableBytes?: number}} input
  */
-export function predictResidency({ modelBytes, host, headroomBytes = HEADROOM_BYTES }) {
+export function predictResidency({ modelBytes, host, headroomBytes = HEADROOM_BYTES, evictableBytes = 0 }) {
   const freeBytes = (host?.cards ?? []).reduce((sum, card) => sum + (card.free_bytes ?? 0), 0);
   const totalBytes = (host?.cards ?? []).reduce((sum, card) => sum + (card.total_bytes ?? 0), 0);
 
@@ -85,7 +89,7 @@ export function predictResidency({ modelBytes, host, headroomBytes = HEADROOM_BY
     };
   }
 
-  const available = Math.max(freeBytes - headroomBytes, 0);
+  const available = Math.max(freeBytes + evictableBytes - headroomBytes, 0);
   const spill = Math.max(modelBytes - available, 0);
   const fits = spill === 0;
 
@@ -94,13 +98,14 @@ export function predictResidency({ modelBytes, host, headroomBytes = HEADROOM_BY
     fits,
     model_bytes: modelBytes,
     free_bytes: freeBytes,
+    evictable_bytes: evictableBytes,
     total_bytes: totalBytes,
     available_bytes: available,
     spill_bytes: spill,
     gpu_share: modelBytes > 0 ? +(Math.min(available / modelBytes, 1)).toFixed(2) : 0,
     reason: fits
-      ? `${gib(modelBytes)} fits ${gib(available)} of free memory after ${gib(headroomBytes)} of headroom`
-      : `${gib(modelBytes)} needs ${gib(available)} of free memory after headroom, so about ${gib(spill)} spills to the CPU`,
+      ? `${gib(modelBytes)} fits ${gib(available)} of free memory after ${gib(headroomBytes)} of headroom${evictableBytes ? `, once ${gib(evictableBytes)} held by another model is freed` : ''}`
+      : `${gib(modelBytes)} needs ${gib(available)} of free memory after headroom${evictableBytes ? ` and eviction (${gib(evictableBytes)} held by another model)` : ''}, so about ${gib(spill)} spills to the CPU`,
   };
 }
 

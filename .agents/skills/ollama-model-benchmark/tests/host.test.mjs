@@ -42,6 +42,22 @@ test('a model larger than the cards is predicted to spill, with the amount', () 
   assert.match(predicted.reason, /spills to the CPU/);
 });
 
+test('memory another model holds counts as free once the server evicts it', () => {
+  const host = { cards: [{ total_bytes: 24 * GIB, free_bytes: 4 * GIB }] };
+  const predicted = predictResidency({ modelBytes: 5 * GIB, host, evictableBytes: 17 * GIB });
+  assert.equal(predicted.known, true);
+  assert.equal(predicted.fits, true);
+  assert.equal(predicted.spill_bytes, 0);
+  assert.match(predicted.reason, /freed/);
+});
+
+test('the same model spills when nothing is holding the rest of the card', () => {
+  const host = { cards: [{ total_bytes: 24 * GIB, free_bytes: 4 * GIB }] };
+  const predicted = predictResidency({ modelBytes: 5 * GIB, host });
+  assert.equal(predicted.fits, false);
+  assert.ok(predicted.spill_bytes > 0);
+});
+
 test('a machine with no card memory says so rather than claiming a fit', () => {
   const predicted = predictResidency({ modelBytes: 36 * GIB, host: { cards: [] } });
   assert.equal(predicted.known, false);

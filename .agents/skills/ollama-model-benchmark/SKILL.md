@@ -48,7 +48,7 @@ The script has no dependencies and no `package.json`; `node --test` and `node` a
 | :--- | :--- | :--- |
 | Only installed models run | the plan is filtered against `/api/tags` | a configured but absent model reported as a model defect instead of `skipped` |
 | A purpose needs a capability | `capabilityGap` against the declared capabilities | a `decision`-only model reported as a broken classifier |
-| One bounded request per purpose | `num_predict` is capped per probe | a runaway generation turning a 2-second probe into minutes |
+| One bounded request per purpose | `num_predict` is capped per probe; `tools` gets 512, because a model may reason in-band before it calls | a runaway generation turning a 2-second probe into minutes, or a working model failed on a budget |
 | The window is read from the server | `context_length` in `/api/ps`, after a load | trusting a declared window the server does not serve |
 | The payload is measured, not assumed | `--payload <file>` sends it and reads `prompt_eval_count` | a recorded figure that went stale when the rule set grew |
 | A tool call is judged as a call | `tool_calls`, not the text of a call | markdown prose counted as tool support |
@@ -67,7 +67,7 @@ Pass or fail ranks nothing when two models both pass, so each run also scores th
 | Speed | 0.25 | generation reaches the purpose's reference (30 tok/s for chat and tools, 60 for classification, 25 for vision), or, for embeddings, two vectors in under 1 s |
 | Fit | 0.15 | the served window holds the DSH payload for the purposes that carry it **and** the weights fit the cards' free memory after 2 GB of headroom |
 
-Fit is scored from the host, not only from the server: `--host` reads `nvidia-smi` and the operating system, and a model larger than the free VRAM is predicted to spill **before** it is loaded, which is the one estimate that saves a 97-second wait. A spill of up to a quarter of the model earns half the fit share, because it is a slowdown rather than a different machine; a larger one earns nothing. When the driver cannot be read, memory is simply not scored and the fit line says so.
+Fit is scored from the host, not only from the server: `--host` reads `nvidia-smi` and the operating system, and a model larger than the free VRAM is predicted to spill **before** it is loaded, which is the one estimate that saves a 97-second wait. Memory another model holds counts as freeable, because the server evicts one to load the next; the estimate re-reads the cards and the residency list immediately before the load, so a warm model does not make the next one look oversized. A spill of up to a quarter of the model earns half the fit share, because it is a slowdown rather than a different machine; a larger one earns nothing. When the driver cannot be read, memory is simply not scored and the fit line says so.
 
 Bands: 80-100 `strong`, 60-79 `workable`, 40-59 `weak`, under 40 `unfit`. **Correctness gates the band**: a model that fails its probe is `unfit` however fast it is, so a fast wrong answer never reads as a candidate.
 
@@ -75,7 +75,7 @@ Bands: 80-100 `strong`, 60-79 `workable`, 40-59 `weak`, under 40 `unfit`. **Corr
 
 ## Tolerated losses, each detectable
 
-The `tools` probe proves two turns, not a long loop: a model that passes can still fail step nine. `vision` asks one solid colour, so a model that reads the colour may still fail a table or a diagram. `translate` is judged as "changed and no longer English", not against a reference translation. `classify` uses one fixed label set. `fit` trusts the recorded payload until `--payload` re-measures it, and the record is dated for that reason. The score is comparative within a purpose: a `strong` chat model is not a `strong` classifier.
+The `tools` probe proves two turns, not a long loop: a model that passes can still fail step nine. A model that writes its reasoning into the content channel — `lfm2.5:8b` does — spends hundreds of tokens on `<think>` before the call, so its second turn needs the whole 512-token budget; the reply says when a budget, and not the model, ended the test. `vision` asks one solid colour, so a model that reads the colour may still fail a table or a diagram. `translate` is judged as "changed and no longer English", not against a reference translation. `classify` uses one fixed label set. `fit` trusts the recorded payload until `--payload` re-measures it, and the record is dated for that reason. The score is comparative within a purpose: a `strong` chat model is not a `strong` classifier.
 
 ## Execution Workflow
 
@@ -96,7 +96,7 @@ The `tools` probe proves two turns, not a long loop: a model that passes can sti
 | `unknown option` | a flag this version does not have | `--help` |
 | every row `error`, `HTTP 404` and `model not found` | the model is not pulled, or the tag is wrong | `ollama list`, then `ollama pull` |
 | `skipped`, `declares decision; this purpose needs completion` | the model's capability has no probe | record the capability; do not call it a failure |
-| `fail`, `no tool call returned` | the model wrote the call as text | record it; the raw route is not the harness route |
+| `fail`, `no tool call returned` | the model wrote the call as text, or the budget ended inside an in-band `<think>` block | the message names which; a budget cut is not a capability verdict — raise the cap and re-run before recording it |
 | `fail`, `arguments do not carry the tool result` | the model answered from memory instead of the tool output | record it; the model is not usable for tooling |
 | `fail` on `fit` with `served 16384` | the server serves less than the model declares | raise the service value, or lower the declared window |
 | `fail` on `fit` with `served context unknown` | the model has not been loaded yet | run a probe first, then `--fit` |

@@ -13,13 +13,24 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { client, modelKey, loadedEntry, residency, fitCheck, DEFAULT_BASE } from './lib/ollama.mjs';
-import { PROBES, PURPOSES, capabilityGap } from './lib/probes.mjs';
+import { PROBES, PURPOSES, TOOL_BUDGET, capabilityGap } from './lib/probes.mjs';
 import { fitness, band } from './lib/fitness.mjs';
 import { readHost, predictResidency } from './lib/host.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CONFIG_PATH = join(HERE, '..', 'models.json');
 const CONFIG = JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
+
+/**
+ * Memory another model holds that the server frees to make this one fit. `size_vram` is the part
+ * resident in VRAM; `size` also counts the CPU share, which was never available to the incoming
+ * model, and summing it overstates what eviction returns.
+ */
+function evictableBytes(ps, model) {
+  return (ps?.models ?? [])
+    .filter((held) => modelKey(held.name ?? held.model) !== modelKey(model))
+    .reduce((sum, held) => sum + (held.size_vram ?? held.size ?? 0), 0);
+}
 
 const USAGE = `Usage: node scripts/benchmark.mjs [options]
 
@@ -265,6 +276,11 @@ async function main() {
       continue;
     }
     try {
+      // Read the cards and the resident list before the probe loads this model: the fit third of the
+      // score needs what was free at load time, and what another model holds counts as freeable.
+      const hostBeforeProbe = readHost();
+      const evictableBeforeProbe = evictableBytes(await ollama.ps(), item.model);
+
       const outcome = await PROBES[item.purpose](
         { chat: ollama.chat, embed: ollama.embed, generate: ollama.generate, decide: ollama.decide },
         item.model,
@@ -287,7 +303,14 @@ async function main() {
         tokens: outcome.tokens ?? 0,
         servedContext,
         requiredContext: CONFIG.fit.dsh_payload_tokens + CONFIG.fit.max_tokens,
-        memory: (sizes.get(modelKey(item.model)) ?? 0) > 0 ? predictResidency({ modelBytes: sizes.get(modelKey(item.model)), host }) : null,
+        memory:
+          (sizes.get(modelKey(item.model)) ?? 0) > 0
+            ? predictResidency({
+                modelBytes: sizes.get(modelKey(item.model)),
+                host: hostBeforeProbe.cards?.length ? hostBeforeProbe : host,
+                evictableBytes: evictableBeforeProbe,
+              })
+            : null,
       });
 
       results.push({
@@ -317,6 +340,14 @@ async function main() {
     const models = [...new Set(plan.filter((p) => !p.skipped).map((p) => p.model))];
     for (const model of models) {
       try {
+        // Re-read the cards and the residency list just before the load: the probes above have
+        // loaded and evicted models, so the start-of-run snapshot no longer describes free VRAM.
+        // Memory another model holds counts as freeable, because the server evicts it to make room.
+        // Without that, a warm 27B made a 5 GB model read "2.6 GB spills" and then measure
+        // "100% on GPU" in the same row.
+        const hostBefore = readHost();
+        const beforeLoad = await ollama.ps();
+        const evictable = evictableBytes(beforeLoad, model);
         await warmUp(ollama, model, installed.get(modelKey(model)), args.timeout);
         const entry = loadedEntry(await ollama.ps(), model);
         const live = residency(entry);
@@ -324,7 +355,11 @@ async function main() {
         const verdict = promptFit
           ? fitCheck({ servedContext: live?.context_length, promptTokens: payloadTokens, maxTokens })
           : { ok: true, served: live?.context_length, reason: 'carries no harness prompt, so only memory applies' };
-        const prediction = predictResidency({ modelBytes: sizes.get(modelKey(model)) ?? 0, host });
+        const prediction = predictResidency({
+          modelBytes: sizes.get(modelKey(model)) ?? 0,
+          host: hostBefore.cards?.length ? hostBefore : host,
+          evictableBytes: evictable,
+        });
         results.push({
           purpose: 'fit',
           model,
@@ -370,6 +405,7 @@ async function main() {
         payload_tokens: payloadTokens,
         payload_source: args.payload ? resolve(args.payload) : args.payloadTokens ? 'flag' : CONFIG.fit.measured,
         output_cap: CONFIG.fit.max_tokens,
+        tool_output_cap: TOOL_BUDGET,
         temperature: 0,
         timeout_ms: args.timeout,
       },

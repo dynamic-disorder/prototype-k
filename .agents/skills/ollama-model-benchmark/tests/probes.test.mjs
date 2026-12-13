@@ -113,7 +113,7 @@ test('residency reads the GPU share from /api/ps', () => {
 
 // A fake Ollama: enough of the API for the two probes, with a switch for the
 // failing shape so a false pass in the wiring cannot go unnoticed.
-function fakeOllama({ toolCall = true } = {}) {
+function fakeOllama({ toolCall = true, truncated = false } = {}) {
   const calls = [];
   const server = createServer((req, res) => {
     let body = '';
@@ -128,12 +128,26 @@ function fakeOllama({ toolCall = true } = {}) {
       }
       if (req.url === '/api/chat') {
         const turn = payload.messages.filter((m) => m.role === 'tool').length;
-        const message = toolCall
-          ? turn === 0
+        if (turn === 0) {
+          const message = toolCall
             ? { role: 'assistant', content: '', tool_calls: [{ function: { name: 'read_file', arguments: { path: 'answer.txt' } } }] }
-            : { role: 'assistant', content: '', tool_calls: [{ function: { name: 'word_count', arguments: { text: 'forty-two widgets' } } }] }
-          : { role: 'assistant', content: 'I would read the file for you.' };
-        res.end(JSON.stringify({ message, eval_count: 12, prompt_eval_count: 100 }));
+            : { role: 'assistant', content: 'I would read the file for you.' };
+          res.end(JSON.stringify({ message, done_reason: 'stop', eval_count: 12, prompt_eval_count: 100 }));
+          return;
+        }
+        if (truncated) {
+          res.end(JSON.stringify({
+            message: { role: 'assistant', content: '<think>the text is forty-two widgets, so the count is two' },
+            done_reason: 'length',
+            eval_count: 128,
+            prompt_eval_count: 100,
+          }));
+          return;
+        }
+        const message = toolCall
+          ? { role: 'assistant', content: '', tool_calls: [{ function: { name: 'word_count', arguments: { text: 'forty-two widgets' } } }] }
+          : { role: 'assistant', content: 'The file says forty-two widgets.' };
+        res.end(JSON.stringify({ message, done_reason: 'stop', eval_count: 12, prompt_eval_count: 100 }));
         return;
       }
       res.statusCode = 404;
@@ -173,5 +187,16 @@ test('the tools probe passes against a structured fake and fails against prose',
     assert.match(fail.why, /no tool call returned/);
   } finally {
     bad.server.close();
+  }
+});
+
+test('a budget cut inside an in-band think block is named, not read as prose', async () => {
+  const cut = await fakeOllama({ truncated: true });
+  try {
+    const fail = await PROBES.tools({ chat: chatFor(cut.port) }, 'fake:1', 5000);
+    assert.equal(fail.pass, false);
+    assert.match(fail.why, /512-token budget ended inside a <think>/);
+  } finally {
+    cut.server.close();
   }
 });
