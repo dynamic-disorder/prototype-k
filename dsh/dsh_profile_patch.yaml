@@ -66,8 +66,10 @@ localModels:
       - image
   # 2026-12-13: re-pulled and added to the picker. Text only, deliberately: the model declares
   # completion, tools and thinking with no vision, and an image declared here would be admitted
-  # and then rejected by the server mid-turn. It also fails the second-turn tool call (measured
-  # 2026-12-13), so treat it as a text function rather than a worker.
+  # and then rejected by the server mid-turn. It holds both tool turns at the probe's 512-token
+  # budget; the earlier "fails the second turn" verdict came from a 128-token cap that cut it inside
+  # its own `<think>` block. What it does fail is the turn after a tool result: it re-answers the
+  # previous question instead of using the content (2026-12-13, see the model inventory).
   - id: lfm2.5:8b
     contextWindow: 32768
     maxTokens: 8192
@@ -170,7 +172,8 @@ patches:
   # check green, both tool turns) and a headless first-turn run where it took its task at a
   # 23,460-token payload and wrote the file before answering "done". The 2026-11-15 children failed
   # exactly that delivery, and their payload was smaller, so the delivery path is proven for this
-  # model; a child's own first turn is still unmeasured.
+  # model. A real child was then measured (session 0b163280): the task on turn 1, `child-proof.txt`
+  # written with the exact 15 bytes, reply "done".
   - id: subagent-model-selection-settings
     config:
       enabled: true

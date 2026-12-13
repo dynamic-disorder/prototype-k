@@ -175,7 +175,7 @@ function timed(t0) {
  * `word_count` at 512 tokens and is cut mid-`<think>` at 128 — so a tight cap turns a working model
  * into a reported failure.
  */
-const TOOL_BUDGET = 512;
+export const TOOL_BUDGET = 512;
 
 /**
  * Names what a budget cut means, so a truncated reply is not read as "answered in prose instead".
