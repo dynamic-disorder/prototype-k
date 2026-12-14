@@ -100,6 +100,15 @@ If both are empty, say in the report that the umbrella was unreachable and use `
 
    Never use `gh pr diff`: bundled assets can be 8 MB+. Save the diff to a file, then start a subagent whose prompt is only: "Review the change in the diff file below. Nobody from the authoring session wrote it. Read the file first, then review: <file>". Any steering from this session removes the independence; it returns its report rather than writing files.
 
+   **When the pass cannot run**, use the fallback below; never start a local model in its place unless it has passed the measured gate (it finds both recorded Must fixes and invents none). Measured 2026-12-14 in `local-llm-stack` (`local_dev/2026-12-14_review-pass-local-gate.md`): `qwen3.5:9b` at 32,768 finished in 19–38 s but found 0 of 2 recorded Must fixes and raised one false Must fix built on invented arithmetic. Run the fallback and record it:
+
+   1. Read the saved diff against frozen checklist sections 1, 2, 4 and the sections the NATURE row above names, in that order.
+   2. In the report, write `Independent pass: not executed — <reason>. Self-check below.`
+   3. Add a table with one row per check: the check, the evidence read (file:line, command, or the quoted line), and the result. A check with no evidence is not checked; say so.
+   4. Answer one adversarial question in a sentence: "If a reviewer read the spec differently, what would they call wrong here?" Name the strongest candidate and why it holds.
+   5. Then run step 4 in this session and rank the self-check findings in step 5; there is no independent report to merge.
+   6. Never describe the self-check as independent, and never claim it catches a shared misreading of the spec — the author and the checker are the same session, so a wrong premise survives both.
+
 4. **Type checks**, while that pass runs: the lenses above, then the `code_review_living_lens.md` sections for each `NATURE`.
 
 5. **Rank.** Merge the independent report (Error→Blocking, Warning→Should fix, Info→Worth addressing), re-judge each item, dedupe to one per file and line, verify against the real code, and drop misreads.
@@ -154,7 +163,7 @@ If both are empty, say in the report that the umbrella was unreachable and use `
 | Target not recognised (exit 2) | Ask whether the current branch was meant; change nothing until answered |
 | Target or current branch is `main` | Refuse: nothing to review against itself |
 | PR merged or closed | Abort: no report, no comments |
-| Independent pass fails, is skipped, or cannot take the target | Say so in the report, continue with step 4, do not compensate with a hand-rolled hunt |
+| Independent pass fails or cannot run | Say so in the report, run the step-3 fallback with `Independent pass: not executed — <reason>` when a diff exists, continue with step 4, do not compensate with a hand-rolled hunt. An explicit "no independent review" instruction skips the fallback too; a ticket with no code target skips steps 3 and 4. |
 
 ## References
 
