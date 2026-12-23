@@ -99,6 +99,7 @@ defects of that tree. The skill reads it from there; a clone does not carry it.
 | Repository | Lens | Reads |
 | :--- | :--- | :--- |
 | cliutils | `cliutils_living_lens.md` | Published console library; rendering claims need a probe |
+| cloudflare-landing-page | `cloudflare-landing-page_living_lens.md` | Static Workers site; Worker name changes are a cutover |
 | csv-translations | `csv-translations_living_lens.md` | Translation pipeline and CSV contract; capture the request |
 | filenametools | `filenametools_living_lens.md` | Destructive renames; the test must be able to fail |
 | local-llm-stack | `local-llm-stack_living_lens.md` | Compose contract and one proxy; validate with an empty env file |
