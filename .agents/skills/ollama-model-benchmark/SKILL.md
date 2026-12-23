@@ -113,7 +113,7 @@ The run prints one markdown table and a count line: `N pass, N fail, N error, N 
 | `node scripts/benchmark.mjs --list` | the purposes, and the consumer roles |
 | `node scripts/benchmark.mjs --purpose chat --model <small model>` | one row, `pass`, a fitness score, under 60 s warm |
 | `node scripts/benchmark.mjs --consumer snaerf` | four rows: chat, embedding, vision and the comparison model |
-| `node scripts/benchmark.mjs --fit --payload-tokens 22804 --model <36 GB model>` | `pass` only when the served context is at least payload + output cap |
+| `node scripts/benchmark.mjs --fit --payload-tokens 23429 --model <36 GB model>` | `pass` only when the served context is at least payload + output cap |
 | `node scripts/benchmark.mjs --assert ...` with a failing model | exit 1 |
 
 Exit codes: 0 for a normal run, 1 for `--assert` with a failure or an error, 2 for a usage or connection problem. Nothing is written unless `--emit <file>` names a path.
