@@ -89,6 +89,7 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 - A test that asserts a count inside a fixed time window measures the timer's granularity, not the behaviour: derive the end from the stream, or from a fake clock, and keep only a failure deadline (review of snaerf 2026-12-06).
 - Verify a citation by grepping the cited source for the term: a source about the same subject is not a source that defines it (review of presentation-demystify-ai 2026-12-14).
 - Score a review-measurement pass against the commit the round reviewed, not the amended commit that closed its findings: the amended diff has the defects deleted, while the handoff's byte counts can still identify the pre-fix state to the byte (review of local-llm-stack 2026-12-14).
+- Do not derive a before/after throughput delta from a wall time that includes model load; without a recorded prefill split the sign of the change is unproven (review of docs/gpu-unlock-note 2026-12-23).
 
 ## Repository lenses
 
@@ -115,3 +116,4 @@ defects of that tree. The skill reads it from there; a clone does not carry it.
 | 2026-12-05 (round 2) | the same eight | The fixes carried their own defects where a contract changed: a cache key without the model, a rotated log the report could not see, a scanner that read git's verbose diff. The independent pass did not return; the round ran on the lenses alone and says so. |
 | 2026-12-14 | presentation-demystify-ai | A document's own numbers are claims: a re-scope invalidated a fraction, a cut list contradicted the timing table it paid for, and a slide count appeared where the repository forbids one. The documentation check now starts by recomputing every number the change set states about itself. |
 | 2026-12-14 | local-llm-stack | A measured pass is scored on the commit the round reviewed, never the amended commit that closed its findings: the amended diff has the defects deleted, and the handoff's byte counts identify the pre-fix state. A local model measured against the same round found 0 of 2 Must fixes and invented arithmetic, so the skill now records the no-pass fallback. |
+| 2026-12-23 | local-llm-stack | A before/after throughput delta derived from a wall time that includes model load, with no prefill split in the log, has an unproven sign; a docs note about a third-party Windows route also named the wrong guide, the wrong BitLocker state and omitted the dual-GPU limit. |
