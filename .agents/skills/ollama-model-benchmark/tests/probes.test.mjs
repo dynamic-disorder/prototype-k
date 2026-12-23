@@ -18,7 +18,7 @@ import {
   toolCalls,
   PROBES,
 } from '../scripts/lib/probes.mjs';
-import { fitCheck, residency, loadedEntry, installedModels } from '../scripts/lib/ollama.mjs';
+import { fitCheck, residency, loadedEntry, installedModels, residentVramBytes } from '../scripts/lib/ollama.mjs';
 
 test('tools judge accepts a structured call and rejects prose', () => {
   assert.equal(judgeTools([{ name: 'read_file', args: { path: 'answer.txt' } }]).pass, true);
@@ -109,6 +109,18 @@ test('residency reads the GPU share from /api/ps', () => {
   assert.equal(live.context_length, 32768);
   assert.equal(loadedEntry({ models: [entry] }, 'm').size, 100);
   assert.deepEqual(installedModels({ models: [{ name: 'b' }, { name: 'a' }] }), ['a', 'b']);
+});
+
+test('resident VRAM counts the measured model too, and ignores the CPU share', () => {
+  const ps = {
+    models: [
+      { name: 'measured:1', size: 100, size_vram: 60 },
+      { name: 'other:1', size: 40, size_vram: 25 },
+      { name: 'cpu-only:1', size: 30, size_vram: 0 },
+    ],
+  };
+  assert.equal(residentVramBytes(ps), 85);
+  assert.equal(residentVramBytes({}), 0);
 });
 
 // A fake Ollama: enough of the API for the two probes, with a switch for the

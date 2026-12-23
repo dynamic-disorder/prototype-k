@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { parseNvidiaSmi, predictResidency, readHost } from '../scripts/lib/host.mjs';
+import { residentVramBytes } from '../scripts/lib/ollama.mjs';
 
 const MIB = 1024 * 1024;
 const GIB = 1024 * 1024 * 1024;
@@ -42,13 +43,22 @@ test('a model larger than the cards is predicted to spill, with the amount', () 
   assert.match(predicted.reason, /spills to the CPU/);
 });
 
-test('memory another model holds counts as free once the server evicts it', () => {
+test('memory resident models hold counts as free once the server evicts it', () => {
   const host = { cards: [{ total_bytes: 24 * GIB, free_bytes: 4 * GIB }] };
   const predicted = predictResidency({ modelBytes: 5 * GIB, host, evictableBytes: 17 * GIB });
   assert.equal(predicted.known, true);
   assert.equal(predicted.fits, true);
   assert.equal(predicted.spill_bytes, 0);
   assert.match(predicted.reason, /freed/);
+});
+
+test('a warm second probe predicts the real spill, not its own VRAM as unavailable', () => {
+  const host = { cards: [{ total_bytes: 24 * GIB, free_bytes: 4 * GIB }] };
+  const loaded = { models: [{ name: 'm', size: 36 * GIB, size_vram: 18 * GIB }] };
+  const predicted = predictResidency({ modelBytes: 34.4 * GIB, host, evictableBytes: residentVramBytes(loaded) });
+  assert.match(predicted.reason, /14\.4 GB spills to the CPU/);
+  const ignored = predictResidency({ modelBytes: 34.4 * GIB, host, evictableBytes: 0 });
+  assert.match(ignored.reason, /32\.4 GB spills to the CPU/);
 });
 
 test('the same model spills when nothing is holding the rest of the card', () => {

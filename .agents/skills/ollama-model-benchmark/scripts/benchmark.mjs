@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { client, modelKey, loadedEntry, residency, fitCheck, DEFAULT_BASE } from './lib/ollama.mjs';
+import { client, modelKey, loadedEntry, residency, fitCheck, residentVramBytes, DEFAULT_BASE } from './lib/ollama.mjs';
 import { PROBES, PURPOSES, TOOL_BUDGET, capabilityGap } from './lib/probes.mjs';
 import { fitness, band } from './lib/fitness.mjs';
 import { readHost, predictResidency } from './lib/host.mjs';
@@ -22,15 +22,9 @@ const CONFIG_PATH = join(HERE, '..', 'models.json');
 const CONFIG = JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
 
 /**
- * Memory another model holds that the server frees to make this one fit. `size_vram` is the part
- * resident in VRAM; `size` also counts the CPU share, which was never available to the incoming
- * model, and summing it overstates what eviction returns.
+ * Memory the resident models hold, including the measured model itself when it is already loaded:
+ * the server frees or reloads them to make room for the next load. See `residentVramBytes`.
  */
-function evictableBytes(ps, model) {
-  return (ps?.models ?? [])
-    .filter((held) => modelKey(held.name ?? held.model) !== modelKey(model))
-    .reduce((sum, held) => sum + (held.size_vram ?? held.size ?? 0), 0);
-}
 
 const USAGE = `Usage: node scripts/benchmark.mjs [options]
 
@@ -277,9 +271,9 @@ async function main() {
     }
     try {
       // Read the cards and the resident list before the probe loads this model: the fit third of the
-      // score needs what was free at load time, and what another model holds counts as freeable.
+      // score needs what was free at load time, and what the resident models hold counts as freeable.
       const hostBeforeProbe = readHost();
-      const evictableBeforeProbe = evictableBytes(await ollama.ps(), item.model);
+      const evictableBeforeProbe = residentVramBytes(await ollama.ps());
 
       const outcome = await PROBES[item.purpose](
         { chat: ollama.chat, embed: ollama.embed, generate: ollama.generate, decide: ollama.decide },
@@ -342,12 +336,12 @@ async function main() {
       try {
         // Re-read the cards and the residency list just before the load: the probes above have
         // loaded and evicted models, so the start-of-run snapshot no longer describes free VRAM.
-        // Memory another model holds counts as freeable, because the server evicts it to make room.
-        // Without that, a warm 27B made a 5 GB model read "2.6 GB spills" and then measure
-        // "100% on GPU" in the same row.
+        // Memory the resident models hold counts as freeable, the measured model included when it
+        // is already loaded, because the server evicts or reloads to make room. Without that, a
+        // warm 27B made a 5 GB model read "2.6 GB spills" and then measure "100% on GPU" in the
+        // same row.
         const hostBefore = readHost();
-        const beforeLoad = await ollama.ps();
-        const evictable = evictableBytes(beforeLoad, model);
+        const evictable = residentVramBytes(await ollama.ps());
         await warmUp(ollama, model, installed.get(modelKey(model)), args.timeout);
         const entry = loadedEntry(await ollama.ps(), model);
         const live = residency(entry);

@@ -70,9 +70,10 @@ function defaultRun(command, args) {
 /**
  * Whether a model can be expected to sit on the cards, given what the driver reports now.
  *
- * `evictableBytes` is memory another model holds that the server will free to make room. Free
- * VRAM alone answers the wrong question: on a machine that holds one model at a time, a warm 27B
- * leaves 4 GB free, so a 5 GB model is predicted to spill and then loads at 100% GPU anyway.
+ * `evictableBytes` is the VRAM resident models hold that the server frees, or reloads, to make
+ * room — the measured model included when it is already loaded. Free VRAM alone answers the wrong
+ * question: on a machine that holds one model at a time, a warm 27B leaves 4 GB free, so a 5 GB
+ * model is predicted to spill and then loads at 100% GPU anyway.
  *
  * @param {{modelBytes: number, host: object, headroomBytes?: number, evictableBytes?: number}} input
  */
@@ -104,8 +105,8 @@ export function predictResidency({ modelBytes, host, headroomBytes = HEADROOM_BY
     spill_bytes: spill,
     gpu_share: modelBytes > 0 ? +(Math.min(available / modelBytes, 1)).toFixed(2) : 0,
     reason: fits
-      ? `${gib(modelBytes)} fits ${gib(available)} of free memory after ${gib(headroomBytes)} of headroom${evictableBytes ? `, once ${gib(evictableBytes)} held by another model is freed` : ''}`
-      : `${gib(modelBytes)} needs ${gib(available)} of free memory after headroom${evictableBytes ? ` and eviction (${gib(evictableBytes)} held by another model)` : ''}, so about ${gib(spill)} spills to the CPU`,
+      ? `${gib(modelBytes)} fits ${gib(available)} of free memory after ${gib(headroomBytes)} of headroom${evictableBytes ? `, once ${gib(evictableBytes)} held by resident models is freed` : ''}`
+      : `${gib(modelBytes)} needs ${gib(available)} of free memory after headroom${evictableBytes ? ` and eviction (${gib(evictableBytes)} held by resident models)` : ''}, so about ${gib(spill)} spills to the CPU`,
   };
 }
 
