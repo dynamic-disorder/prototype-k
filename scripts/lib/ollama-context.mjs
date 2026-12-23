@@ -3,8 +3,9 @@ import { execFileSync } from 'node:child_process';
 /**
  * The smallest Ollama context window that can hold a harness prompt.
  *
- * Measured 2026-12-11: the DSH payload is 22,804 tokens (five messages, 23 tool definitions), and
- * the model entry reserves an 8,192-token output cap, so a window under 32,768 leaves no room.
+ * Recorded 2026-12-23 in the benchmark skill's `models.json`: the DSH payload is 23,430 tokens
+ * (Ollama's `prompt_eval_count` on a headless session's first turn), and the model entry reserves
+ * an 8,192-token output cap, so a window under 32,768 leaves no room.
  * A smaller window does not fail loudly — the server keeps the tail, cuts the front, and the model
  * answers "no user message containing a task" while being blamed for the server's setting.
  */

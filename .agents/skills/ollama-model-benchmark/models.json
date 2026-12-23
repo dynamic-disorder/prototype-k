@@ -29,8 +29,8 @@
   },
   "fit": {
     "_comment": "The DSH instruction payload grows with the rule set and the tool list. Re-measure it when DSH changes; every declared window must leave room for it plus the output cap.",
-    "dsh_payload_tokens": 22804,
-    "measured": "2026-12-11",
+    "dsh_payload_tokens": 23430,
+    "measured": "2026-12-23",
     "max_tokens": 8192
   },
   "consumers": {

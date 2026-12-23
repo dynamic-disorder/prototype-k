@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { judgeOllamaContext, REQUIRED_OLLAMA_CONTEXT } from './ollama-context.mjs';
+
+// One copy of the recorded payload: the benchmark skill's models.json, not a literal here.
+const fit = JSON.parse(
+  readFileSync(new URL('../../.agents/skills/ollama-model-benchmark/models.json', import.meta.url), 'utf8'),
+).fit;
 
 test('a machine at or above the required window passes', () => {
   assert.equal(judgeOllamaContext('32768', { platform: 'win32' }).status, 'ok');
@@ -27,8 +33,8 @@ test('another platform is reported as not checked, never as a pass', () => {
   assert.match(result.message, /service unit/);
 });
 
-test('the requirement is the payload plus the output cap', () => {
-  // 22,804 tokens of harness prompt and an 8,192-token cap cannot fit fewer than 32,768.
-  assert.ok(REQUIRED_OLLAMA_CONTEXT >= 22804 + 8192);
-  assert.ok(REQUIRED_OLLAMA_CONTEXT < 22804 + 8192 + 4096);
+test('the requirement covers the recorded payload plus the output cap', () => {
+  // A payload plus the 8,192-token cap must fit, and the window must not be padded far past it.
+  assert.ok(REQUIRED_OLLAMA_CONTEXT >= fit.dsh_payload_tokens + fit.max_tokens);
+  assert.ok(REQUIRED_OLLAMA_CONTEXT < fit.dsh_payload_tokens + fit.max_tokens + 4096);
 });
