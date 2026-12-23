@@ -21,11 +21,6 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const CONFIG_PATH = join(HERE, '..', 'models.json');
 const CONFIG = JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
 
-/**
- * Memory the resident models hold, including the measured model itself when it is already loaded:
- * the server frees or reloads them to make room for the next load. See `residentVramBytes`.
- */
-
 const USAGE = `Usage: node scripts/benchmark.mjs [options]
 
   --purpose <name>     run one purpose (repeatable): ${PURPOSES.join(', ')}
@@ -336,10 +331,10 @@ async function main() {
       try {
         // Re-read the cards and the residency list just before the load: the probes above have
         // loaded and evicted models, so the start-of-run snapshot no longer describes free VRAM.
-        // Memory the resident models hold counts as freeable, the measured model included when it
-        // is already loaded, because the server evicts or reloads to make room. Without that, a
-        // warm 27B made a 5 GB model read "2.6 GB spills" and then measure "100% on GPU" in the
-        // same row.
+        // Memory the resident models hold counts as freeable, because the server evicts it to make
+        // room; the measured model counts too, cancelling the free-memory drop its own residency
+        // caused. Without that, a warm 27B made a 5 GB model read "2.6 GB spills" and then measure
+        // "100% on GPU" in the same row.
         const hostBefore = readHost();
         const evictable = residentVramBytes(await ollama.ps());
         await warmUp(ollama, model, installed.get(modelKey(model)), args.timeout);

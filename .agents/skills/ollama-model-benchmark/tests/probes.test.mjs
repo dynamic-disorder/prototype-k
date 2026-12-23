@@ -117,6 +117,7 @@ test('resident VRAM counts the measured model too, and ignores the CPU share', (
       { name: 'measured:1', size: 100, size_vram: 60 },
       { name: 'other:1', size: 40, size_vram: 25 },
       { name: 'cpu-only:1', size: 30, size_vram: 0 },
+      { name: 'no-vram-field:1', size: 20 },
     ],
   };
   assert.equal(residentVramBytes(ps), 85);

@@ -52,7 +52,7 @@ test('memory resident models hold counts as free once the server evicts it', () 
   assert.match(predicted.reason, /freed/);
 });
 
-test('a warm second probe predicts the real spill, not its own VRAM as unavailable', () => {
+test('a warm second probe predicts the cold-case spill, not its own VRAM as unavailable', () => {
   const host = { cards: [{ total_bytes: 24 * GIB, free_bytes: 4 * GIB }] };
   const loaded = { models: [{ name: 'm', size: 36 * GIB, size_vram: 18 * GIB }] };
   const predicted = predictResidency({ modelBytes: 34.4 * GIB, host, evictableBytes: residentVramBytes(loaded) });

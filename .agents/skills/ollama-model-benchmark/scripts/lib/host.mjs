@@ -70,10 +70,11 @@ function defaultRun(command, args) {
 /**
  * Whether a model can be expected to sit on the cards, given what the driver reports now.
  *
- * `evictableBytes` is the VRAM resident models hold that the server frees, or reloads, to make
- * room — the measured model included when it is already loaded. Free VRAM alone answers the wrong
- * question: on a machine that holds one model at a time, a warm 27B leaves 4 GB free, so a 5 GB
- * model is predicted to spill and then loads at 100% GPU anyway.
+ * `evictableBytes` is the VRAM resident models hold that the server frees to make room. The
+ * measured model counts too when it is already loaded: its residency lowered the reported free
+ * VRAM by the same amount, so counting it cancels that drop and a warm and a cold estimate agree.
+ * Free VRAM alone answers the wrong question: on a machine that holds one model at a time, a warm
+ * 27B leaves 4 GB free, so a 5 GB model is predicted to spill and then loads at 100% GPU anyway.
  *
  * @param {{modelBytes: number, host: object, headroomBytes?: number, evictableBytes?: number}} input
  */
