@@ -106,6 +106,18 @@ export function residency(entry) {
 }
 
 /**
+ * VRAM the resident models hold, which the server frees before it loads the next request's model.
+ * The measured model counts too when it is already loaded: its residency lowered the reported free
+ * VRAM by the same amount, so counting it here cancels that drop and a warm and a cold estimate
+ * agree. Leave it out and a second probe of the same model reads its own VRAM as unavailable and
+ * predicts a spill that is not there. `size_vram` is the part resident in VRAM; `size` also counts
+ * the CPU share, which was never card memory, so it is not used here.
+ */
+export function residentVramBytes(ps) {
+  return (ps?.models ?? []).reduce((sum, held) => sum + (Number(held?.size_vram) || 0), 0);
+}
+
+/**
  * The check this skill exists for: a declared window is worthless when the
  * server serves less, because the prompt is cut silently from the front.
  * `maxTokens` is the output reservation, which shrinks the prompt budget too.
