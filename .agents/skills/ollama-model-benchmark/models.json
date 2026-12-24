@@ -2,15 +2,15 @@
   "_comment": "Purpose-first map. Add a purpose, not a model, when the question is 'what can do this job'. A model that is configured here but not installed is skipped, never reported as a failure.",
   "purposes": {
     "tools": [
-      { "model": "gemma4:12b", "note": "handles tool layouts; the measured Claude Code default" },
-      { "model": "qwen3.5:9b", "note": "fast tool calls" },
-      { "model": "qwen4:35b-a3b-q4_K_M", "note": "36 GB; the fit check needs a 32768-token served window for the recorded payload plus the output cap; the DSH adapter's 4,096 reserve is separate" },
-      { "model": "bonsai-2:9b", "note": "9B ternary at Q2_0; held both tool turns on 2026-12-13" },
+      { "model": "gemma4:12b-65536", "note": "handles tool layouts; the measured Claude Code default; derived 65,536 tag" },
+      { "model": "qwen3.5:9b-65536", "note": "fast tool calls; derived 65,536 tag" },
+      { "model": "qwen4:35b-a3b-q4_K_M-65536", "note": "36 GB; the fit check needs the served window to hold the recorded 36,177-token adapter estimate + 4,096 reserve + 8,192 output (48,465); derived 65,536 tag" },
+      { "model": "bonsai-2:9b-65536", "note": "9B ternary at Q2_0; held both tool turns on 2026-12-13 (base tag); derived 65,536 tag" },
       { "model": "lfm2.5:8b", "note": "8B-A1B edge model; reasons in-band, so it needs ~400 tokens before the call" }
     ],
     "chat": [
-      { "model": "gemma4:12b", "note": "general local model" },
-      { "model": "qwen3.5:9b", "note": "snappy short turns" },
+      { "model": "gemma4:12b-65536", "note": "general local model; derived 65,536 tag" },
+      { "model": "qwen3.5:9b-65536", "note": "snappy short turns; derived 65,536 tag" },
       { "model": "qwen3.8:27b", "note": "bounded single-shot analysis" },
       { "model": "ministral-3:8b", "note": "chat model for another repository" },
       { "model": "ministral-3:3b", "note": "smaller comparison" },
@@ -18,8 +18,8 @@
     ],
     "vision": [
       { "model": "llava:7b", "note": "image description" },
-      { "model": "qwen3.5:9b", "note": "vision toolkit route" },
-      { "model": "bonsai-2:9b", "note": "named the colour on 2026-12-13; text and image input" }
+      { "model": "qwen3.5:9b-65536", "note": "vision toolkit route; derived 65,536 tag" },
+      { "model": "bonsai-2:9b-65536", "note": "named the colour on 2026-12-13 (base tag); text and image input; derived 65,536 tag" }
     ],
     "embed": [{ "model": "nomic-embed-text:latest", "note": "embeddings" }],
     "translate": [{ "model": "translategemma:12b", "note": "English to Finnish" }],
@@ -28,9 +28,12 @@
     ]
   },
   "fit": {
-    "_comment": "The DSH instruction payload grows with the rule set and the tool list. Re-measure it when DSH changes; every declared window must leave room for it plus the output cap. This compares the server window only; the DSH pi-ai adapter's own 4,096-token reserve and per-model windows are not part of it.",
+    "_comment": "The DSH instruction payload grows with the rule set and the tool list. The fit charges the recorded adapter estimate (36,177: the 33-tool local-llm-stack session on 2026-12-24; the 33-tool umbrella session estimated 31,462 and the 2026-12-23 23-tool headless run 28,516) plus the pi-ai adapter's 4,096-token reserve and the 8,192-token output cap = 48,465. Ollama's prompt_eval_count for the headless run was 23,430, measured 2026-12-23 and recorded separately; the adapter estimate was recorded 2026-12-24. Re-measure the estimate when DSH or the tool set changes; --payload measures the server prompt, not the adapter estimate.",
     "dsh_payload_tokens": 23430,
+    "dsh_adapter_estimate_tokens": 36177,
+    "adapter_reserve_tokens": 4096,
     "measured": "2026-12-23",
+    "adapter_estimate_measured": "2026-12-24",
     "max_tokens": 8192
   },
   "consumers": {

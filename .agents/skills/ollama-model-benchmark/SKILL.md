@@ -50,12 +50,12 @@ The script has no dependencies and no `package.json`; `node --test` and `node` a
 | A purpose needs a capability | `capabilityGap` against the declared capabilities | a `decision`-only model reported as a broken classifier |
 | One bounded request per purpose | `num_predict` is capped per probe; `tools` gets 512, because a model may reason in-band before it calls | a runaway generation turning a 2-second probe into minutes, or a working model failed on a budget |
 | The window is read from the server | `context_length` in `/api/ps`, after a load | trusting a declared window the server does not serve |
-| The payload is measured, not assumed | `--payload <file>` sends it and reads `prompt_eval_count` | a recorded figure that went stale when the rule set grew |
+| The server payload is measured, not assumed | `--payload <file>` sends it and reads `prompt_eval_count`; the DSH guard uses the recorded `dsh_adapter_estimate_tokens` | a recorded figure that went stale when the rule set grew |
 | A tool call is judged as a call | `tool_calls`, not the text of a call | markdown prose counted as tool support |
 | Speed excludes the load | the server's `eval_duration`, not wall time | a cold model scored as slow when it is only large |
 | The payload is charged only where it travels | `FIT_PURPOSES` | an embedding model marked unfit for a prompt it never sees |
 
-**Escape hatch.** `--payload-tokens <n>` overrides the recorded payload without sending anything; `--timeout <ms>` raises the per-request bound; `--model` runs a model the config does not know.
+**Escape hatch.** `--payload-tokens <n>` overrides the reported server payload without sending anything; the DSH guard uses the recorded adapter estimate; `--timeout <ms>` raises the per-request bound; `--model` runs a model the config does not know.
 
 ## Fitness, the scored part
 
@@ -65,7 +65,7 @@ Pass or fail ranks nothing when two models both pass, so each run also scores th
 | :--- | ---: | :--- |
 | Correctness | 0.60 | the probe passed; a tools model that only wins turn 1 earns half |
 | Speed | 0.25 | generation reaches the purpose's reference (30 tok/s for chat and tools, 60 for classification, 25 for vision), or, for embeddings, two vectors in under 1 s |
-| Fit | 0.15 | the served window holds the DSH payload for the purposes that carry it **and** the weights fit the cards' free memory after 2 GB of headroom |
+| Fit | 0.15 | the served window holds the recorded DSH adapter estimate, its 4,096-token reserve and the output cap for the purposes that carry it **and** the weights fit the cards' free memory after 2 GB of headroom |
 
 Fit is scored from the host, not only from the server: `--host` reads `nvidia-smi` and the operating system, and a model larger than the free VRAM is predicted to spill **before** it is loaded, which is the one estimate that saves a 97-second wait. Memory the resident models hold counts as freeable, because the server evicts one to load the next; the measured model counts too when it is already loaded, since counting its VRAM cancels the free-memory drop its own residency caused, so a warm and a cold estimate agree. The estimate re-reads the cards and the residency list immediately before the load, so a warm model does not make the next one look oversized. A spill of up to a quarter of the model earns half the fit share, because it is a slowdown rather than a different machine; a larger one earns nothing. When the driver cannot be read, memory is simply not scored and the fit line says so.
 
@@ -75,16 +75,16 @@ Bands: 80-100 `strong`, 60-79 `workable`, 40-59 `weak`, under 40 `unfit`. **Corr
 
 ## Tolerated losses, each detectable
 
-The `tools` probe proves two turns, not a long loop: a model that passes can still fail step nine. A model that writes its reasoning into the content channel — `lfm2.5:8b` does — spends hundreds of tokens on `<think>` before the call, so its second turn needs the whole 512-token budget; the reply says when a budget, and not the model, ended the test. `vision` asks one solid colour, so a model that reads the colour may still fail a table or a diagram. `translate` is judged as "changed and no longer English", not against a reference translation. `classify` uses one fixed label set. `fit` trusts the recorded payload until `--payload` re-measures it, and the record is dated for that reason. It compares the served window with that payload plus the output cap; it does not add the DSH pi-ai adapter's own 4,096-token reserve, so a fit pass is necessary, not sufficient, for a DSH session. The score is comparative within a purpose: a `strong` chat model is not a `strong` classifier.
+The `tools` probe proves two turns, not a long loop: a model that passes can still fail step nine. A model that writes its reasoning into the content channel — `lfm2.5:8b` does — spends hundreds of tokens on `<think>` before the call, so its second turn needs the whole 512-token budget; the reply says when a budget, and not the model, ended the test. `vision` asks one solid colour, so a model that reads the colour may still fail a table or a diagram. `translate` is judged as "changed and no longer English", not against a reference translation. `classify` uses one fixed label set. `fit` trusts the recorded adapter estimate until the session is re-measured, and the record is dated for that reason. It compares the served window with the recorded DSH adapter estimate (36,177 tokens for the 2026-12-24 33-tool session), plus the adapter's 4,096-token reserve and the 8,192-token output cap. `--payload` and `--payload-tokens` affect the reported server payload, not this guard; edit `dsh_adapter_estimate_tokens` in `models.json` from a live DSH session when the tool set changes. The score is comparative within a purpose: a `strong` chat model is not a `strong` classifier.
 
 ## Execution Workflow
 
 1. Run `node scripts/benchmark.mjs --list` to see which purpose maps to which model, and which consumer owns which role.
 2. Run one purpose first: `node scripts/benchmark.mjs --purpose tools --model gemma4:12b`.
 3. Read the table. `pass` is usable, `fail` is the model answering but not usably, `error` is the call breaking, `skipped` is a missing model or a missing capability. Read the fitness column beside it: the band is the verdict, the number ranks two models that both pass.
-4. Run `--fit` after the model is warm. It compares the served context against the payload plus the output cap and names the shortfall in tokens.
+4. Run `--fit` after the model is warm. It compares the served context against the recorded DSH adapter estimate, its 4,096-token reserve and the output cap, and names the shortfall in tokens.
 5. For a repository's own model choice, run its consumer: `--consumer snaerf` scores the chat, embedding and vision models that repository uses, plus the model it compares against.
-6. When the harness changes, re-measure: `--fit --payload <captured request> --model <name>`.
+6. When the harness changes, re-measure the server prompt with `--fit --payload <captured request> --model <name>` and update `dsh_adapter_estimate_tokens` in `models.json` from the live DSH session's estimate; the guard uses the recorded estimate.
 7. Keep a record with `--json`, or hand one to a consumer with `--emit <file>`; gate a change with `--assert`.
 
 ## Error-Handling Playbook
@@ -113,7 +113,7 @@ The run prints one markdown table and a count line: `N pass, N fail, N error, N 
 | `node scripts/benchmark.mjs --list` | the purposes, and the consumer roles |
 | `node scripts/benchmark.mjs --purpose chat --model <small model>` | one row, `pass`, a fitness score, under 60 s warm |
 | `node scripts/benchmark.mjs --consumer snaerf` | four rows: chat, embedding, vision and the comparison model |
-| `node scripts/benchmark.mjs --fit --payload-tokens 23430 --model <36 GB model>` | `pass` only when the served context is at least payload + output cap |
+| `node scripts/benchmark.mjs --fit --payload-tokens 23430 --model <36 GB model>` | `pass` only when the served context holds the recorded adapter estimate (36,177), its 4,096 reserve and the 8,192 output cap (48,465) |
 | `node scripts/benchmark.mjs --assert ...` with a failing model | exit 1 |
 
 Exit codes: 0 for a normal run, 1 for `--assert` with a failure or an error, 2 for a usage or connection problem. Nothing is written unless `--emit <file>` names a path.
