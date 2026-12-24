@@ -27,6 +27,9 @@
 # A window and an output cap are per model; `localContextWindow` is the fallback for one that does
 # not state its own.
 localModels:
+  # 2026-12-24: only qwen4 carries a 65,536 window. The other rendered entries stay at 32,768 and
+  # meet the same adapter clamp on a payload as large as the 33-tool sessions; they remain there
+  # until a derived tag is wanted for them.
   - id: qwen3.5:9b
     contextWindow: 32768
     maxTokens: 8192
@@ -45,12 +48,18 @@ localModels:
     input:
       - text
       - image
-  # 2026-12-10: declared so the picker cannot assume a 1,000,000-token window against a
-  # 32,768-token server. It calls tools on the raw API but fails its first turn in the
-  # harness, so it is listed for capacity, not as an authorized route. See
+  # 2026-12-24: the model is usable only if its window covers the adapter's estimate, its reserve and
+  # the answer: 31,462 + 4,096 + 8,192 = 43,750 at session c310910e, so 65,536 leaves the full
+  # output cap. In that session the pi-ai adapter estimated 31,462 tokens (system, messages and the
+  # 33-tool catalog; Ollama counted 28,513) and reserved another 4,096, so the 32,768 window
+  # clamped the answer to one token. The tray app pins OLLAMA_CONTEXT_LENGTH to the machine's
+  # 32,768, so the window travels with a derived Ollama tag: `Modelfile-qwen4-65536` beside the
+  # model store is `FROM qwen4:35b-a3b-q4_K_M` with `PARAMETER num_ctx 65536`; on a machine without
+  # the tag, `ollama create qwen4:35b-a3b-q4_K_M-65536 -f Modelfile-qwen4-65536` makes it. Re-pulling
+  # the base tag does not change the derived one. See the model inventory beside the store and
   # local-llm-stack: local_dev/2026-12-10_qwen4-35b-dsh-tooling-benchmark.md
-  - id: qwen4:35b-a3b-q4_K_M
-    contextWindow: 32768
+  - id: qwen4:35b-a3b-q4_K_M-65536
+    contextWindow: 65536
     maxTokens: 8192
     # Ollama honours `reasoning_effort: "none"` as "do not think" (measured 2026-12-12: zero
     # reasoning characters, 53 output tokens against 67 with thinking on). Without this mapping the
@@ -95,8 +104,10 @@ localModels:
 
 # The fallback window for a local model that does not state its own. It is a bound, not the service
 # setting: it must not exceed the machine's OLLAMA_CONTEXT_LENGTH, or the harness sends a prompt the
-# server truncates and the loss is silent. Under-stating costs budget; over-stating loses text. Both
-# machines serve 32768; DSH_LOCAL_CONTEXT_WINDOW overrides this fallback, not the per-model values.
+# server truncates and the loss is silent. Under-stating costs budget; over-stating loses text. The
+# server's default is 32768 on both machines; a model that needs more carries the window with a
+# derived tag (qwen4's 65536 entry above). DSH_LOCAL_CONTEXT_WINDOW overrides this fallback, not the
+# per-model values.
 localContextWindow: 32768
 
 patches:
