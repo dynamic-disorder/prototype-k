@@ -4,16 +4,15 @@ import { execFileSync } from 'node:child_process';
  * The machine-scope Ollama context window this gate expects for models that carry no per-model
  * `num_ctx`.
  *
- * Recorded 2026-12-23 in the benchmark skill's `models.json`: the DSH payload is 23,430 tokens
- * (Ollama's `prompt_eval_count` on a headless session's first turn), and the model entry reserves
- * an 8,192-token output cap, so a window under 32,768 leaves no room.
- * This is the server-window floor for that payload plus the output cap. The pi-ai adapter reserves
- * another 4,096 tokens on top of its own estimate, and the DSH model tier declares per-model
- * windows (a derived tag can serve 65,536); this gate checks the machine-scope default only.
+ * The benchmark skill's `models.json` records the DSH adapter's own estimate at 36,177 tokens (the
+ * 33-tool session on 2026-12-24; the 23-tool headless run estimated 28,516 and Ollama counted
+ * 23,430), the pi-ai adapter's 4,096-token reserve, and the model's 8,192-token output cap:
+ * 36,177 + 4,096 + 8,192 = 48,465, so this gate requires 49,152. The DSH local tier carries
+ * per-model `num_ctx` tags at 65,536 and is not this gate's subject; this is the server default.
  * A smaller window does not fail loudly — the server keeps the tail, cuts the front, and the model
  * answers "no user message containing a task" while being blamed for the server's setting.
  */
-export const REQUIRED_OLLAMA_CONTEXT = 32768;
+export const REQUIRED_OLLAMA_CONTEXT = 49152;
 
 /** The machine-scope environment block on Windows, which is the value the desktop app passes on. */
 export const MACHINE_ENV_KEY = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment';
@@ -65,7 +64,7 @@ export function judgeOllamaContext(value, { required = REQUIRED_OLLAMA_CONTEXT, 
   if (!Number.isFinite(number) || number < required) {
     return {
       status: 'ollama-env',
-      message: `OLLAMA_CONTEXT_LENGTH is ${value} at machine scope, below the ${required} this gate expects for the server default (per-model windows are declared in the DSH template; the adapter's reserve is separate); run in an elevated shell: ${command}`,
+      message: `OLLAMA_CONTEXT_LENGTH is ${value} at machine scope, below the ${required} this gate expects for the server default (the DSH adapter estimate + its 4,096 reserve + the 8,192 output cap; the DSH local tier uses per-model derived tags); run in an elevated shell: ${command}`,
     };
   }
 

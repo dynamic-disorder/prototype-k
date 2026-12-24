@@ -122,21 +122,22 @@ export function residentVramBytes(ps) {
  * server serves less, because the prompt is cut silently from the front.
  * `maxTokens` is the output reservation, which shrinks the prompt budget too.
  */
-export function fitCheck({ servedContext, promptTokens, maxTokens }) {
+export function fitCheck({ servedContext, promptTokens, maxTokens, reserveTokens = 0 }) {
   if (!Number.isFinite(servedContext) || servedContext <= 0) {
     return { ok: false, reason: 'served context unknown: load the model, then read /api/ps' };
   }
-  const available = servedContext - maxTokens;
+  const available = servedContext - maxTokens - reserveTokens;
   const ok = promptTokens <= available;
   return {
     ok,
     served: servedContext,
     reserved_output: maxTokens,
+    reserved_reserve: reserveTokens,
     available,
     required: promptTokens,
     shortfall: ok ? 0 : promptTokens - available,
     reason: ok
-      ? `prompt ${promptTokens} fits the ${available}-token budget`
-      : `prompt ${promptTokens} exceeds the ${available}-token budget by ${promptTokens - available}; the server cuts the front of the prompt, which is where the task sits`,
+      ? `prompt ${promptTokens} + ${reserveTokens} reserve fits the ${available}-token budget`
+      : `prompt ${promptTokens} + ${reserveTokens} reserve exceeds the ${available}-token budget by ${promptTokens - available}; the server cuts the front of the prompt, which is where the task sits`,
   };
 }

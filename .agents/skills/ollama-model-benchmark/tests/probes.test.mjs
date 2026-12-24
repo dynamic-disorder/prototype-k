@@ -93,13 +93,14 @@ test('a decision model is not asked a prose question', () => {
   assert.match(capabilityGap('decision', ['completion']), /needs decision/);
 });
 
-test('fit arithmetic refuses a window the payload cannot fit', () => {
-  const bad = fitCheck({ servedContext: 16384, promptTokens: 22804, maxTokens: 8192 });
+test('fit arithmetic refuses a window the payload plus reserve cannot fit', () => {
+  const bad = fitCheck({ servedContext: 16384, promptTokens: 22804, maxTokens: 8192, reserveTokens: 4096 });
   assert.equal(bad.ok, false);
-  assert.equal(bad.shortfall, 22804 - (16384 - 8192));
-  const good = fitCheck({ servedContext: 32768, promptTokens: 22804, maxTokens: 8192 });
+  assert.equal(bad.shortfall, 22804 - (16384 - 8192 - 4096));
+  const good = fitCheck({ servedContext: 40960, promptTokens: 22804, maxTokens: 8192, reserveTokens: 4096 });
   assert.equal(good.ok, true);
-  assert.equal(fitCheck({ servedContext: null, promptTokens: 22804, maxTokens: 8192 }).ok, false);
+  assert.equal(fitCheck({ servedContext: 32768, promptTokens: 22804, maxTokens: 8192, reserveTokens: 4096 }).ok, false);
+  assert.equal(fitCheck({ servedContext: null, promptTokens: 22804, maxTokens: 8192, reserveTokens: 4096 }).ok, false);
 });
 
 test('residency reads the GPU share from /api/ps', () => {

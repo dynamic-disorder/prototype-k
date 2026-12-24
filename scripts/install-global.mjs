@@ -53,8 +53,8 @@ if (args.has('--help') || args.has('-h')) {
       '\n' +
       'The Ollama window is a machine value this installer cannot set without elevation; it reports\n' +
       'the exact command to run in an elevated shell when OLLAMA_CONTEXT_LENGTH is missing or below\n' +
-      '32768, the server-default floor for the recorded harness payload plus its output cap; per-model\n' +
-      'windows are declared in the DSH template and the adapter\'s own reserve is separate.\n',
+      '49152, the machine-scope floor for the recorded DSH adapter estimate (36,177) plus its 4,096\n' +
+      'reserve and the 8,192 output cap; the DSH local tier carries per-model derived tags at 65,536.\n',
   );
   process.exit(0);
 }

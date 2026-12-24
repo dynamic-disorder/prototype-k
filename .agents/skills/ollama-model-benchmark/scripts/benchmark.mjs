@@ -27,9 +27,9 @@ const USAGE = `Usage: node scripts/benchmark.mjs [options]
   --all                run every purpose in models.json
   --model <name>       force this model (repeatable); overrides the config list
   --consumer <name>    run the roles a repository weights (repeatable): snaerf
-  --fit                check the served context against the DSH payload
-  --payload <file>     measure the payload instead of using the recorded figure
-  --payload-tokens <n> override the recorded DSH payload size
+  --fit                check the served context against the DSH adapter estimate, reserve and output cap
+  --payload <file>     measure the server prompt instead of the recorded 23,430
+  --payload-tokens <n> override the recorded 23,430-token server payload
   --base <url>         Ollama endpoint (default ${DEFAULT_BASE})
   --timeout <ms>       per-request timeout (default 600000)
   --json               machine-readable output
@@ -291,7 +291,8 @@ async function main() {
         evalMs: outcome.eval_ms ?? 0,
         tokens: outcome.tokens ?? 0,
         servedContext,
-        requiredContext: CONFIG.fit.dsh_payload_tokens + CONFIG.fit.max_tokens,
+        requiredContext:
+          CONFIG.fit.dsh_adapter_estimate_tokens + CONFIG.fit.adapter_reserve_tokens + CONFIG.fit.max_tokens,
         memory:
           (sizes.get(modelKey(item.model)) ?? 0) > 0
             ? predictResidency({
@@ -326,6 +327,8 @@ async function main() {
 
   if (args.fit) {
     const maxTokens = CONFIG.fit.max_tokens;
+    const reserveTokens = CONFIG.fit.adapter_reserve_tokens;
+    const fitPromptTokens = Math.max(payloadTokens, CONFIG.fit.dsh_adapter_estimate_tokens);
     const models = [...new Set(plan.filter((p) => !p.skipped).map((p) => p.model))];
     for (const model of models) {
       try {
@@ -342,7 +345,7 @@ async function main() {
         const live = residency(entry);
         const promptFit = carriesPrompt(installed.get(modelKey(model)));
         const verdict = promptFit
-          ? fitCheck({ servedContext: live?.context_length, promptTokens: payloadTokens, maxTokens })
+          ? fitCheck({ servedContext: live?.context_length, promptTokens: fitPromptTokens, maxTokens, reserveTokens })
           : { ok: true, served: live?.context_length, reason: 'carries no harness prompt, so only memory applies' };
         const prediction = predictResidency({
           modelBytes: sizes.get(modelKey(model)) ?? 0,
@@ -360,9 +363,9 @@ async function main() {
             !promptFit
               ? verdict.reason
               : verdict.ok
-                ? `window ${verdict.served} holds ${payloadTokens} + ${maxTokens}`
+                ? `window ${verdict.served} holds ${fitPromptTokens} + ${maxTokens} + ${reserveTokens} reserve`
                 : verdict.served == null
-                  ? `no served context was reported, so ${payloadTokens} + ${maxTokens} cannot be checked`
+                  ? `no served context was reported, so ${fitPromptTokens} + ${maxTokens} + ${reserveTokens} cannot be checked`
                   : `${verdict.reason} (served ${verdict.served})`,
             live ? `measured ${live.gpu_pct}% on GPU` : null,
           ]
@@ -393,6 +396,8 @@ async function main() {
       settings: {
         payload_tokens: payloadTokens,
         payload_source: args.payload ? resolve(args.payload) : args.payloadTokens ? 'flag' : CONFIG.fit.measured,
+        adapter_estimate_tokens: CONFIG.fit.dsh_adapter_estimate_tokens,
+        reserve_tokens: CONFIG.fit.adapter_reserve_tokens,
         output_cap: CONFIG.fit.max_tokens,
         tool_output_cap: TOOL_BUDGET,
         temperature: 0,
@@ -437,7 +442,7 @@ async function main() {
         `host ${host.cards.length} card(s), ${gb(free)} free of ${gb(total)}, RAM ${gb(host.ram.free_bytes)} free of ${gb(host.ram.total_bytes)}`,
     );
     console.log(
-      `settings payload ${payloadTokens} tokens (${report.run.settings.payload_source}), output cap ${CONFIG.fit.max_tokens}, temperature 0`,
+      `settings payload ${payloadTokens} tokens (${report.run.settings.payload_source}), DSH adapter estimate ${CONFIG.fit.dsh_adapter_estimate_tokens}, reserve ${CONFIG.fit.adapter_reserve_tokens}, output cap ${CONFIG.fit.max_tokens}, temperature 0`,
     );
     if (report.models.length) {
       console.log(`models ${report.models.map((m) => `${m.name} ${m.parameter_size ?? '?'} ${m.quantization ?? '?'}`).join('; ')}`);
