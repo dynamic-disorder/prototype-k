@@ -50,12 +50,12 @@ The script has no dependencies and no `package.json`; `node --test` and `node` a
 | A purpose needs a capability | `capabilityGap` against the declared capabilities | a `decision`-only model reported as a broken classifier |
 | One bounded request per purpose | `num_predict` is capped per probe; `tools` gets 512, because a model may reason in-band before it calls | a runaway generation turning a 2-second probe into minutes, or a working model failed on a budget |
 | The window is read from the server | `context_length` in `/api/ps`, after a load | trusting a declared window the server does not serve |
-| The payload is measured, not assumed | `--payload <file>` sends it and reads `prompt_eval_count` | a recorded figure that went stale when the rule set grew |
+| The server payload is measured, not assumed | `--payload <file>` sends it and reads `prompt_eval_count`; the DSH guard uses the recorded `dsh_adapter_estimate_tokens` | a recorded figure that went stale when the rule set grew |
 | A tool call is judged as a call | `tool_calls`, not the text of a call | markdown prose counted as tool support |
 | Speed excludes the load | the server's `eval_duration`, not wall time | a cold model scored as slow when it is only large |
 | The payload is charged only where it travels | `FIT_PURPOSES` | an embedding model marked unfit for a prompt it never sees |
 
-**Escape hatch.** `--payload-tokens <n>` overrides the recorded payload without sending anything; `--timeout <ms>` raises the per-request bound; `--model` runs a model the config does not know.
+**Escape hatch.** `--payload-tokens <n>` overrides the reported server payload without sending anything; the DSH guard uses the recorded adapter estimate; `--timeout <ms>` raises the per-request bound; `--model` runs a model the config does not know.
 
 ## Fitness, the scored part
 
@@ -75,7 +75,7 @@ Bands: 80-100 `strong`, 60-79 `workable`, 40-59 `weak`, under 40 `unfit`. **Corr
 
 ## Tolerated losses, each detectable
 
-The `tools` probe proves two turns, not a long loop: a model that passes can still fail step nine. A model that writes its reasoning into the content channel — `lfm2.5:8b` does — spends hundreds of tokens on `<think>` before the call, so its second turn needs the whole 512-token budget; the reply says when a budget, and not the model, ended the test. `vision` asks one solid colour, so a model that reads the colour may still fail a table or a diagram. `translate` is judged as "changed and no longer English", not against a reference translation. `classify` uses one fixed label set. `fit` trusts the recorded adapter estimate until the session is re-measured, and the record is dated for that reason. It compares the served window with the larger of the server payload and the recorded DSH adapter estimate (36,177 tokens for the 2026-12-24 33-tool session), plus the adapter's 4,096-token reserve and the 8,192-token output cap. The score is comparative within a purpose: a `strong` chat model is not a `strong` classifier.
+The `tools` probe proves two turns, not a long loop: a model that passes can still fail step nine. A model that writes its reasoning into the content channel — `lfm2.5:8b` does — spends hundreds of tokens on `<think>` before the call, so its second turn needs the whole 512-token budget; the reply says when a budget, and not the model, ended the test. `vision` asks one solid colour, so a model that reads the colour may still fail a table or a diagram. `translate` is judged as "changed and no longer English", not against a reference translation. `classify` uses one fixed label set. `fit` trusts the recorded adapter estimate until the session is re-measured, and the record is dated for that reason. It compares the served window with the recorded DSH adapter estimate (36,177 tokens for the 2026-12-24 33-tool session), plus the adapter's 4,096-token reserve and the 8,192-token output cap. `--payload` and `--payload-tokens` affect the reported server payload, not this guard; edit `dsh_adapter_estimate_tokens` in `models.json` from a live DSH session when the tool set changes. The score is comparative within a purpose: a `strong` chat model is not a `strong` classifier.
 
 ## Execution Workflow
 
@@ -84,7 +84,7 @@ The `tools` probe proves two turns, not a long loop: a model that passes can sti
 3. Read the table. `pass` is usable, `fail` is the model answering but not usably, `error` is the call breaking, `skipped` is a missing model or a missing capability. Read the fitness column beside it: the band is the verdict, the number ranks two models that both pass.
 4. Run `--fit` after the model is warm. It compares the served context against the recorded DSH adapter estimate, its 4,096-token reserve and the output cap, and names the shortfall in tokens.
 5. For a repository's own model choice, run its consumer: `--consumer snaerf` scores the chat, embedding and vision models that repository uses, plus the model it compares against.
-6. When the harness changes, re-measure: `--fit --payload <captured request> --model <name>`.
+6. When the harness changes, re-measure the server prompt with `--fit --payload <captured request> --model <name>` and update `dsh_adapter_estimate_tokens` in `models.json` from the live DSH session's estimate; the guard uses the recorded estimate.
 7. Keep a record with `--json`, or hand one to a consumer with `--emit <file>`; gate a change with `--assert`.
 
 ## Error-Handling Playbook

@@ -28,8 +28,8 @@ const USAGE = `Usage: node scripts/benchmark.mjs [options]
   --model <name>       force this model (repeatable); overrides the config list
   --consumer <name>    run the roles a repository weights (repeatable): snaerf
   --fit                check the served context against the DSH adapter estimate, reserve and output cap
-  --payload <file>     measure the server prompt instead of the recorded 23,430
-  --payload-tokens <n> override the recorded 23,430-token server payload
+  --payload <file>     measure the server prompt for the report (the DSH guard uses the recorded adapter estimate)
+  --payload-tokens <n> override the reported 23,430-token server payload (not the DSH guard)
   --base <url>         Ollama endpoint (default ${DEFAULT_BASE})
   --timeout <ms>       per-request timeout (default 600000)
   --json               machine-readable output
@@ -328,7 +328,7 @@ async function main() {
   if (args.fit) {
     const maxTokens = CONFIG.fit.max_tokens;
     const reserveTokens = CONFIG.fit.adapter_reserve_tokens;
-    const fitPromptTokens = Math.max(payloadTokens, CONFIG.fit.dsh_adapter_estimate_tokens);
+    const fitPromptTokens = CONFIG.fit.dsh_adapter_estimate_tokens;
     const models = [...new Set(plan.filter((p) => !p.skipped).map((p) => p.model))];
     for (const model of models) {
       try {
@@ -397,6 +397,7 @@ async function main() {
         payload_tokens: payloadTokens,
         payload_source: args.payload ? resolve(args.payload) : args.payloadTokens ? 'flag' : CONFIG.fit.measured,
         adapter_estimate_tokens: CONFIG.fit.dsh_adapter_estimate_tokens,
+        adapter_estimate_measured: CONFIG.fit.adapter_estimate_measured,
         reserve_tokens: CONFIG.fit.adapter_reserve_tokens,
         output_cap: CONFIG.fit.max_tokens,
         tool_output_cap: TOOL_BUDGET,
@@ -442,7 +443,7 @@ async function main() {
         `host ${host.cards.length} card(s), ${gb(free)} free of ${gb(total)}, RAM ${gb(host.ram.free_bytes)} free of ${gb(host.ram.total_bytes)}`,
     );
     console.log(
-      `settings payload ${payloadTokens} tokens (${report.run.settings.payload_source}), DSH adapter estimate ${CONFIG.fit.dsh_adapter_estimate_tokens}, reserve ${CONFIG.fit.adapter_reserve_tokens}, output cap ${CONFIG.fit.max_tokens}, temperature 0`,
+      `settings payload ${payloadTokens} tokens (${report.run.settings.payload_source}), DSH adapter estimate ${CONFIG.fit.dsh_adapter_estimate_tokens} (${CONFIG.fit.adapter_estimate_measured}), reserve ${CONFIG.fit.adapter_reserve_tokens}, output cap ${CONFIG.fit.max_tokens}, temperature 0`,
     );
     if (report.models.length) {
       console.log(`models ${report.models.map((m) => `${m.name} ${m.parameter_size ?? '?'} ${m.quantization ?? '?'}`).join('; ')}`);

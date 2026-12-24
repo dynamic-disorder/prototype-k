@@ -172,8 +172,8 @@ patches:
   # per-turn cost. 2026-12-05: the cloud tier. 2026-12-13: `qwen3.5:9b` for part of a day — 49.7 tok/s
   # at a 32,768 window on 100% of the GPU, and it held a DSH turn — then reverted to the cloud route at
   # the owner's request. The local tier stays declared, so switching is one line: `provider: ollama`
-  # with `model: qwen3.5:9b`. Why the 27B made a weak default is on record below (the subagent gate
-  # note).
+  # with `model: qwen3.5:9b-65536`. Why the 27B made a weak default is on record below (the subagent
+  # gate note).
   - id: agent-default-model
     name: "@deepseek-ai/dsh-agent-default-model"
     config:
@@ -190,7 +190,8 @@ patches:
   # 23,460-token payload and wrote the file before answering "done". The 2026-11-15 children failed
   # exactly that delivery, and their payload was smaller, so the delivery path is proven for this
   # model. A real child was then measured (session 0b163280): the task on turn 1, `child-proof.txt`
-  # written with the exact 15 bytes, reply "done".
+  # written with the exact 15 bytes, reply "done". On 2026-12-24 both local routes were pointed at
+  # the derived 65,536 tags the picker declares; the gate ran on the base tags at 32,768.
   - id: subagent-model-selection-settings
     config:
       enabled: true
@@ -200,11 +201,11 @@ patches:
         - provider: deepseek-official
           model: deepseek-v4-pro
         - provider: ollama
-          model: bonsai-2:9b
+          model: bonsai-2:9b-65536
         # 2026-12-13: all three checks passed the same day — the two-file edit (7d7c55c2: both files
         # changed through `edit`, the check printed `ok add`/`ok multiply`/`ok report`, exit 0), the
         # tool-result carry (425a43ee: read the file, answered `bonsai-2:9b` / `2026-12-13`), and the
         # first-turn child run (a71fd18f). A proven worker, with vision and a separate reasoning
-        # channel, at 6.1 GB against bonsai's 3.0 GB.
+        # channel. The 2026-12-24 route is the derived 65,536 tag; the gate ran on the base tag.
         - provider: ollama
-          model: qwen3.5:9b
+          model: qwen3.5:9b-65536
