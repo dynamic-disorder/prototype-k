@@ -90,6 +90,7 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 - Verify a citation by grepping the cited source for the term: a source about the same subject is not a source that defines it (review of presentation-demystify-ai 2026-12-14).
 - Score a review-measurement pass against the commit the round reviewed, not the amended commit that closed its findings: the amended diff has the defects deleted, while the handoff's byte counts can still identify the pre-fix state to the byte (review of local-llm-stack 2026-12-14).
 - Do not derive a before/after throughput delta from a wall time that includes model load; without a recorded prefill split the sign of the change is unproven (review of docs/gpu-unlock-note 2026-12-23).
+- A document that uses another repository's environment variable must define or point at its setup in the same page: an unset $VAR makes cd "$VAR" in bash silently stay put and cd $env:VAR in PowerShell land in the home directory, so the next command fails in the wrong directory (review of cloudflare-tunneling-setup 2026-12-24).
 
 ## Repository lenses
 
