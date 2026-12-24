@@ -258,7 +258,13 @@ process.stdout.write(`profile: ${profile}\n`);
 process.stdout.write(
   `ollama : ${ollama.available ? `${ollama.names.size} models installed, ${localModels.length} in the local tier` : 'not reachable'}\n`,
 );
-process.stdout.write(`window : ${localContextWindow} tokens per local model\n`);
+process.stdout.write(
+  `window : fallback ${localContextWindow}; ` +
+    (localModels.length > 0
+      ? localModels.map((model) => `${model.id} ${model.contextWindow}`).join(', ')
+      : 'no local models') +
+    '\n',
+);
 process.stdout.write(`mode   : ${mode}\n\n`);
 
 for (const [id, status] of statuses) process.stdout.write(`  ${status.padEnd(10)} ${id}\n`);
