@@ -98,6 +98,9 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 - A WSL VHDX path template must use the distribution's registration GUID; the folder named for the distro does not exist, and the path is the Lxss `BasePath` value (review of docs/vllm-setup 2026-12-27).
 - A facade's advertised capabilities and its accepted request options are one contract: every capability and option it lists needs a translation path or an explicit limits entry (review of local-llm-stack vllm-snaerf 2026-12-27).
 - A vendored third-party bundle carries its license notice into the shipped artifact: include the copyright and permission text for the bundle and every bundled dependency, and copy the notice file into the release archive — a source-only THIRD-PARTY.md is not the notice a binary copy received (review of snaerf feature/nexus-markdown 2026-12-28).
+- A file-serving guard that promises files stay under one root must also refuse reparse points: a symlink or junction whose path is inside can point outside (review of snaerf feature/nexus-wallpapers 2026-12-28).
+- A new viewport-unit declaration needs its older-unit fallback beside it: an ignored height resolves to auto and the element takes its intrinsic size (review of snaerf feature/nexus-media-panel 2026-12-28).
+- An img inside a display:none container is still fetched; mark it loading="lazy" or emit it only when the container is displayed (review of snaerf feature/nexus-media-panel 2026-12-28).
 
 ## Repository lenses
 
@@ -133,3 +136,5 @@ defects of that tree. The skill reads it from there; a clone does not carry it.
 | 2026-12-28 (vllm-stack-control) | local-llm-stack | A control script's guard can fail open when only one of two listeners answers, and a stop that kills by port can take out a service it did not start. Query every path, scope the kill to the owned process, and prove the stop before reporting success. |
 | 2026-12-28 (vllm-stack-powershell-override) | local-llm-stack | A script-policy scope can be the folder that holds the checkout, not the checkout: a copy outside the checkout but under its parent still failed. Test one level above before documenting a workaround. |
 | 2026-12-28 (nexus-markdown) | snaerf | A vendored bundle's copyright and permission notices must reach the shipped artifact, including its bundled dependencies; a source-only attribution file is not enough. The review also found a decision-record claim about renderer extensions that package metadata contradicts. |
+| 2026-12-28 (nexus-wallpapers) | snaerf | A file-serving guard that promises files stay under one root must also refuse reparse points: a symlink or junction whose path is inside can point outside. |
+| 2026-12-28 (nexus-media-panel) | snaerf | A new viewport unit needs its older-unit fallback, and an image in a hidden container is still fetched: the lazy hint or conditional emission is part of the layout. |
