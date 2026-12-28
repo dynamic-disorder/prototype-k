@@ -97,6 +97,7 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 - A raised floor is also a documentation change: every restore or setup guide that prints the old value is stale until updated, and an older dated pass is history rather than evidence for the new floor (review of local-llm-stack local-model-windows 2026-12-24).
 - A WSL VHDX path template must use the distribution's registration GUID; the folder named for the distro does not exist, and the path is the Lxss `BasePath` value (review of docs/vllm-setup 2026-12-27).
 - A facade's advertised capabilities and its accepted request options are one contract: every capability and option it lists needs a translation path or an explicit limits entry (review of local-llm-stack vllm-snaerf 2026-12-27).
+- A vendored third-party bundle carries its license notice into the shipped artifact: include the copyright and permission text for the bundle and every bundled dependency, and copy the notice file into the release archive — a source-only THIRD-PARTY.md is not the notice a binary copy received (review of snaerf feature/nexus-markdown 2026-12-28).
 
 ## Repository lenses
 
@@ -130,3 +131,4 @@ defects of that tree. The skill reads it from there; a clone does not carry it.
 | 2026-12-27 | local-llm-stack | A WSL VHDX path uses the registration GUID, not the distro name; a copy-paste setup block must activate its venv; duplicated Mermaid runtime blocks need a copy note. |
 | 2026-12-27 (vllm-snaerf) | local-llm-stack | A facade's advertised capabilities and accepted request options are one contract: every capability and option needs a translation path or an explicit limits entry. |
 | 2026-12-28 (vllm-stack-control) | local-llm-stack | A control script's guard can fail open when only one of two listeners answers, and a stop that kills by port can take out a service it did not start. Query every path, scope the kill to the owned process, and prove the stop before reporting success. |
+| 2026-12-28 (nexus-markdown) | snaerf | A vendored bundle's copyright and permission notices must reach the shipped artifact, including its bundled dependencies; a source-only attribution file is not enough. The review also found a decision-record claim about renderer extensions that package metadata contradicts. |
