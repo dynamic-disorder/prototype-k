@@ -95,6 +95,8 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 - A model catalog change reaches its allowlists: when a provider declares new ids, every allowlist and default that names the old ids moves in the same change set, or the route resolves to an undeclared id (review of prototype-k local-model-windows 2026-12-24).
 - A threshold computed twice must move in both: when a gate and a score or report share the arithmetic, compute it once or make the override report-only (review of prototype-k local-model-windows 2026-12-24).
 - A raised floor is also a documentation change: every restore or setup guide that prints the old value is stale until updated, and an older dated pass is history rather than evidence for the new floor (review of local-llm-stack local-model-windows 2026-12-24).
+- A WSL VHDX path template must use the distribution's registration GUID; the folder named for the distro does not exist, and the path is the Lxss `BasePath` value (review of docs/vllm-setup 2026-12-27).
+- A facade's advertised capabilities and its accepted request options are one contract: every capability and option it lists needs a translation path or an explicit limits entry (review of local-llm-stack vllm-snaerf 2026-12-27).
 
 ## Repository lenses
 
@@ -125,3 +127,6 @@ defects of that tree. The skill reads it from there; a clone does not carry it.
 | 2026-12-23 | local-llm-stack | A before/after throughput delta derived from a wall time that includes model load, with no prefill split in the log, has an unproven sign. Claims about a third-party tool's route are checked against that project's current guide and limits, not the README summary. |
 | 2026-12-24 | local-llm-stack, prototype-k | A one-word local-model answer is a hypothesis about the harness: DSH's pi-ai adapter clamps output to window − estimate − 4,096 and the estimate counts the tool catalog; do the window arithmetic before blaming the model. |
 | 2026-12-24 (local model windows) | local-llm-stack, prototype-k | A catalog or floor change reaches its consumers: allowlists naming old model ids fail, restore guides keep the old floor, and a threshold computed twice splits the gate from the score. |
+| 2026-12-27 | local-llm-stack | A WSL VHDX path uses the registration GUID, not the distro name; a copy-paste setup block must activate its venv; duplicated Mermaid runtime blocks need a copy note. |
+| 2026-12-27 (vllm-snaerf) | local-llm-stack | A facade's advertised capabilities and accepted request options are one contract: every capability and option needs a translation path or an explicit limits entry. |
+| 2026-12-28 (vllm-stack-control) | local-llm-stack | A control script's guard can fail open when only one of two listeners answers, and a stop that kills by port can take out a service it did not start. Query every path, scope the kill to the owned process, and prove the stop before reporting success. |
