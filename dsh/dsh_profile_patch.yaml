@@ -178,9 +178,10 @@ patches:
   # the list needs re-checking when DSH's default changes. `maxRetries` keeps the shipped 5 (six
   # attempts in all): a stream that runs 15 minutes before failing can cost about 90 minutes.
   # Backoff keeps the shipped defaults (0.5 s -> 10 s, 10% jitter).
-  # This row is the whole `llm-deepseek` config, as the providers map above is for `llm-pi-ai`: a DeepSeek
-  # endpoint, key reference, model list or timeout set through the Models page must be mirrored in this
-  # entry, or the next --write removes it — what --check is for.
+  # This row owns the whole `llm-deepseek` config, as the providers map above is for `llm-pi-ai`: an
+  # endpoint, key reference, retry policy or model list set through the Models page must be mirrored in
+  # this entry, or the next --write removes it — what --check is for. A timeout or other advanced field
+  # set by hand lives here as well.
   - id: llm-deepseek
     name: "@deepseek-ai/dsh-llm-deepseek-api-key"
     config:
