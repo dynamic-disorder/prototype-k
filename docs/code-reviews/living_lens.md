@@ -102,6 +102,7 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 - A new viewport-unit declaration needs its older-unit fallback beside it: an ignored height resolves to auto and the element takes its intrinsic size (review of snaerf feature/nexus-media-panel 2026-12-28).
 - An img inside a display:none container is still fetched; mark it loading="lazy" or emit it only when the container is displayed (review of snaerf feature/nexus-media-panel 2026-12-28).
 - A golden-set expected-source move is a measurement change: compare runs with fixed labels before claiming a retrieval delta (review of snaerf feature/rag-story-cards 2026-12-29).
+- A retry policy keyed on an error code retries every cause that code covers: check the code's full definition and the retry cap before enabling it, because one malformed stream can multiply into an hour of attempts (review of prototype-k fix/dsh-stream-retry 2026-12-29).
 
 ## Repository lenses
 
@@ -140,3 +141,4 @@ defects of that tree. The skill reads it from there; a clone does not carry it.
 | 2026-12-28 (nexus-wallpapers) | snaerf | A file-serving guard that promises files stay under one root must also refuse reparse points: a symlink or junction whose path is inside can point outside. |
 | 2026-12-28 (nexus-media-panel) | snaerf | A new viewport unit needs its older-unit fallback, and an image in a hidden container is still fetched: the lazy hint or conditional emission is part of the layout. |
 | 2026-12-29 (rag-story-cards) | snaerf | A golden-set expected-source move is a measurement change: compare runs with fixed labels before claiming a retrieval delta. |
+| 2026-12-29 (dsh-stream-retry) | prototype-k | A retry policy keyed on an error code retries every cause that code covers: check the code's full definition and the retry cap before enabling it, because one malformed stream can multiply into an hour of attempts. |
