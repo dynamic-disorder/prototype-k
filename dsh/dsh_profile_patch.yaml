@@ -173,7 +173,11 @@ patches:
   # JSON type (MALFORMED_RESPONSE, after a 15-minute stream) each ended the turn instead of retrying,
   # because neither code is in the normal policy's default list. The list below is that full default
   # plus the two stream codes; QUOTA stays out on purpose, because an empty balance is not worth
-  # retrying. Backoff keeps the shipped defaults (0.5 s -> 10 s, 10% jitter).
+  # retrying. MALFORMED_RESPONSE is broader than the SSE mismatch — invalid tool JSON and malformed
+  # blocks raise it too — and `retryableCodes` replaces the shipped list rather than extending it, so
+  # the list needs re-checking when DSH's default changes. `maxRetries` keeps the shipped 5 (six
+  # attempts in all): a stream that hangs 15 minutes before failing can cost about 90 minutes.
+  # Backoff keeps the shipped defaults (0.5 s -> 10 s, 10% jitter).
   - id: llm-deepseek
     name: "@deepseek-ai/dsh-llm-deepseek-api-key"
     config:
