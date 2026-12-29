@@ -102,6 +102,7 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 - A new viewport-unit declaration needs its older-unit fallback beside it: an ignored height resolves to auto and the element takes its intrinsic size (review of snaerf feature/nexus-media-panel 2026-12-28).
 - An img inside a display:none container is still fetched; mark it loading="lazy" or emit it only when the container is displayed (review of snaerf feature/nexus-media-panel 2026-12-28).
 - A golden-set expected-source move is a measurement change: compare runs with fixed labels before claiming a retrieval delta (review of snaerf feature/rag-story-cards 2026-12-29).
+- A retry policy keyed on an error code retries every cause that code covers: check the code's full definition and the retry cap before enabling it, because one malformed stream can multiply into an hour of attempts (review of prototype-k fix/dsh-stream-retry 2026-12-29).
 
 ## Repository lenses
 
