@@ -103,6 +103,8 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 - An img inside a display:none container is still fetched; mark it loading="lazy" or emit it only when the container is displayed (review of snaerf feature/nexus-media-panel 2026-12-28).
 - A golden-set expected-source move is a measurement change: compare runs with fixed labels before claiming a retrieval delta (review of snaerf feature/rag-story-cards 2026-12-29).
 - A retry policy keyed on an error code retries every cause that code covers: check the code's full definition and the retry cap before enabling it, because one malformed stream can multiply into an hour of attempts (review of prototype-k fix/dsh-stream-retry 2026-12-29).
+- A cancellation token forwarded into a start-up read that runs before the handler treating cancellation as a clean exit turns an operator stop into an unhandled exception: check the enclosing catch still covers the new throw site (review of snaerf fix/compiler-warnings 2026-12-29).
+- An exception list that keeps a tool's warnings out of errors is checked against the installed tool's full code table: .NET 10's NuGet defines NU1905 as well as NU1900–NU1904 (review of snaerf fix/compiler-warnings 2026-12-29).
 
 ## Repository lenses
 
@@ -142,3 +144,4 @@ defects of that tree. The skill reads it from there; a clone does not carry it.
 | 2026-12-28 (nexus-media-panel) | snaerf | A new viewport unit needs its older-unit fallback, and an image in a hidden container is still fetched: the lazy hint or conditional emission is part of the layout. |
 | 2026-12-29 (rag-story-cards) | snaerf | A golden-set expected-source move is a measurement change: compare runs with fixed labels before claiming a retrieval delta. |
 | 2026-12-29 (dsh-stream-retry) | prototype-k | A retry policy keyed on an error code retries every cause that code covers: check the code's full definition and the retry cap before enabling it, because one malformed stream can multiply into an hour of attempts. |
+| 2026-12-29 (compiler-warnings) | snaerf | A cancellation token passed into a start-up read can turn an operator stop into an unhandled exception unless the enclosing catch covers the new throw site; a warnings-as-errors exception list is checked against the installed SDK's full code table, which adds NU1905 to the audit codes. |
