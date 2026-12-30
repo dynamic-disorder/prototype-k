@@ -121,13 +121,38 @@ the current one: the Claude/Windows target writes `skill-windows.md` (it lands i
 writes `skill-agents.md` on Linux, and the CLI refreshes the copy when the package is upgraded. One
 linked copy cannot be correct on both machines, so this one stays a real directory in the shared root.
 
+- **Official source**: [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) — the PyPI
+  package is `graphifyy`, the command is `graphify`. It builds a local tree-sitter AST code graph (no
+  LLM) plus a semantic pass for docs, papers and images, writes
+  `graphify-out/{graph.json,GRAPH_REPORT.md,graph.html}` and answers through `graphify query`, `path`
+  and `explain`. The [v8 README](https://github.com/Graphify-Labs/graphify/blob/v8/README.md) is the
+  install and CLI reference.
 - Install it after the tool: `uv tool install graphifyy`, then `graphify install --platform windows`
   on Windows/Claude or `graphify install --platform agents` on Linux.
+- **Upgrade the tool**: `uv tool upgrade graphifyy`, then rerun the matching
+  `graphify install --platform ...` so the skill copy and its `.graphify_version` match the CLI;
+  `graphify --version` prints the version.
 - `node scripts/install-global.mjs` reports the copy and compares its `.graphify_version` with
   `graphify --version`; a mismatch exits 1 with the refresh command.
 - `node scripts/graphify-init.mjs <repo>` writes the ignore policy, keeps `graphify-out/` out of git,
   and runs the first code-only extraction. The post-commit hook then refreshes code; docs still need
-  `/graphify`.
+  `/graphify . --update`.
+- **Refresh a repository's graph**: `graphify update .` re-extracts changed code (AST only, no model or
+  key); `/graphify . --update` re-extracts changed docs, papers and images semantically; after deleting
+  code, `graphify update . --force`; `graphify cluster-only .` re-clusters and regenerates the report;
+  `graphify label --missing-only` names communities a re-cluster created. The shared `post-commit` hook
+  already runs `graphify update .`; after a branch switch, pull, merge or rebase run it by hand, because
+  the shared hook covers commits only.
+- **Git hooks**: `graphify hook install` adds Graphify's own `post-commit`, `post-checkout`,
+  `post-merge` and `post-rewrite` hooks plus the `graph.json` merge driver; `graphify hook status` lists
+  them. On this machine `core.hooksPath` is the `.githooks/` checkout outside the repository, which
+  Graphify refuses, so it writes `.git/hooks/` that git does not consult: the shared hook is the refresh
+  path here.
+- **Worktrees**: Graphify's own hooks skip linked worktrees. Give a worktree its own graph with a
+  distinct `GRAPHIFY_OUT` (for example `GRAPHIFY_OUT=graphify-out-feature graphify extract . --code-only`,
+  and the same value for `graphify update .`). Never point a worktree's `GRAPHIFY_OUT` at the main
+  checkout's `graphify-out`: the run re-extracts every file, adds the worktree paths to the shared
+  manifest and re-clusters the communities.
 - The portable bundle does not carry it; the receiving machine runs the CLI install.
 
 A machine that cannot see this checkout copies the portable bundle instead:
