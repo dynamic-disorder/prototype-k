@@ -114,6 +114,8 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 - A negative claim that no tracked file names X is checked against the whole diff, prose and comments included, and narrowed to what is true (no compiled path or published default) (review of snaerf feature/model-server-start-stop 2026-12-30).
 - An argv or identity guard must accept the tool's default when the flag that names it is omitted; requiring the flag rejects a valid process that never needed it (review of local-llm-stack bugfix/vllm-stack-stale-pid 2026-12-30).
 - A new state added to one probe must reach every duplicate of that probe; share the parser and make the flag required, or the second copy keeps the old label (review of snaerf bugfix/catalogue-error-not-offline 2026-12-30).
+- A view-model property nothing binds is dead surface even when tests assert it; check the view's binding before adding it (review of snaerf bugfix/dashboard-start-note 2026-12-30).
+- A change that makes two surfaces state the same fact puts the shared sentence or helper in the change; identical copies drift on the next wording edit (review of snaerf bugfix/dashboard-start-note 2026-12-30).
 
 ## Repository lenses
 
@@ -163,3 +165,4 @@ defects of that tree. The skill reads it from there; a clone does not carry it.
 | 2026-12-30 (vllm-stack-stale-pid) | local-llm-stack | An argv or identity guard must accept the tool's default when the flag that names it is omitted; an empty argument fails fast, not as "not running". |
 | 2026-12-30 (catalogue-error-not-offline) | snaerf | A new state added to one probe must reach every duplicate of that probe; share the parser and make the flag required. |
 | 2026-12-30 (rename-access-guide-with-policies) | cloudflare-tunneling-setup | A guide for one service states the boundary that service enforces; the deployed application's login or session behavior belongs in the app's own docs, not in the service's guide. |
+| 2026-12-30 (dashboard-start-note) | snaerf | A view-model property the view never binds is dead surface, and a sentence two surfaces share belongs in one helper. |
