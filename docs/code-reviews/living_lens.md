@@ -116,6 +116,9 @@ into it and removed. Each line ends with the round that taught it, so a rule can
 - A new state added to one probe must reach every duplicate of that probe; share the parser and make the flag required, or the second copy keeps the old label (review of snaerf bugfix/catalogue-error-not-offline 2026-12-30).
 - A view-model property nothing binds is dead surface even when tests assert it; check the view's binding before adding it (review of snaerf bugfix/dashboard-start-note 2026-12-30).
 - A change that makes two surfaces state the same fact puts the shared sentence or helper in the change; identical copies drift on the next wording edit (review of snaerf bugfix/dashboard-start-note 2026-12-30).
+- A Node command's decisions are unit-tested through its exported functions with injected I/O; a suite that only spawns the CLI leaves the decisions and the coverage unproven (review of snaerf feature/corpus-promote 2026-12-30).
+- A Node test command must not rely on shell glob expansion: Windows cmd does not expand it and Node 20 --test does not expand globs; use the runner's discovery or enumerate the files (review of snaerf feature/corpus-promote 2026-12-30).
+- A link or path check validates the artifact at its destination, not its source: a relative link that escapes the moved folder passes where it is read now and breaks where it lands (review of snaerf feature/corpus-promote 2026-12-30).
 
 ## Repository lenses
 
@@ -166,3 +169,4 @@ defects of that tree. The skill reads it from there; a clone does not carry it.
 | 2026-12-30 (catalogue-error-not-offline) | snaerf | A new state added to one probe must reach every duplicate of that probe; share the parser and make the flag required. |
 | 2026-12-30 (rename-access-guide-with-policies) | cloudflare-tunneling-setup | A guide for one service states the boundary that service enforces; the deployed application's login or session behavior belongs in the app's own docs, not in the service's guide. |
 | 2026-12-30 (dashboard-start-note) | snaerf | A view-model property the view never binds is dead surface, and a sentence two surfaces share belongs in one helper. |
+| 2026-12-30 (corpus-promote) | snaerf | A Node command's decisions must be testable without spawning the CLI, the test command must not rely on shell globs, and a moved artifact's links are checked at the destination. |

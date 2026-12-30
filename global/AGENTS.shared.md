@@ -325,7 +325,8 @@ takes alone; Verification & Outputs with concrete numbers, exit criteria, tolera
 **`SKILL.md` — engineering rules.**
 - Imperative voice: "Run the guard", not "the guard should be run".
 - **Node.js first.** `node scripts/*.mjs` over bash-only steps: one path that runs on Linux and macOS, and
-  that `npm test` can exercise locally.
+  that `npm test` can exercise locally. See the Node scripts (`.mjs`) section below for the unit-test,
+  coverage, cross-reference and agent-script rules.
 - Low freedom for fragile operations — exact command, exact flags. Medium or high freedom only where the
   step is conceptual planning.
 - One default plus an escape hatch (`--seconds <n>` with a sensible fallback). Never a menu of options.
@@ -345,6 +346,28 @@ never committed); Tests with the unit and end-to-end commands; a Files Index map
 conversational fluff, no marketing, no pleasantries. Boundaries are stated as strict invariants in their
 own line ("Keep task data outside the skill folder", "Never commit `node_modules/` or `test-results/`"),
 not implied in prose.
+
+### Node scripts (`.mjs`)
+
+Binding, adopted 2026-12-30 at the owner's request.
+
+- **Unit-testable by construction.** Write every new or changed `.mjs` with its decisions in exported
+  functions that take explicit inputs; inject I/O (filesystem, child process, clock, network) at the edge;
+  leave the module free of side effects on import; and keep the command entry point a thin layer over the
+  library.
+- **Unit tests import the functions.** Unit tests import the functions and cover the success, failure and
+  fallback branches with temporary folders or in-memory doubles; an end-to-end suite may still spawn the CLI
+  to prove the wiring, but it is not the unit-test proof. `npm test` runs the suite; the package's coverage
+  command enforces its minimums and fails below them (add one where the package has none), so the coverage
+  report is part of the change's verification. A new or changed `.mjs` without unit tests, or one whose
+  decisions are reachable only through a child process, is not done.
+- **A deliberate mirror is cross-referenced.** Duplicating production logic is allowed where the runtime
+  differs, but the mirror names the production file and the tests on both sides; the production file names
+  the script; and the docs name the sibling agent scripts it relates to.
+- **Prefer `.mjs` for agent scripts.** Write an agent script as `.mjs` when Node can do the job. When a
+  shell is unavoidable (a shell-only hook, a tool's shell contract, a platform step), keep the `.sh` thin
+  and have it call the `.mjs` script or scripts that hold the logic; the `.sh` names what it calls, and the
+  logic, unit tests and coverage stay in the `.mjs`.
 
 ### Chat messages: short sentences, bullets for lists, paragraphs past four lines
 
