@@ -83,8 +83,9 @@ ignore line; community labels stay as `Community N` until the `graphify` skill n
 5. Refresh: `node ~/.agents/scripts/install-global.mjs` confirms the shared `post-commit` hook. Code
    changes refresh after a commit with `graphify update .`; docs need `/graphify . --update`. After a
    branch switch, pull, merge or rebase run `graphify update .` by hand, because the shared hook covers
-   commits only. A linked worktree gets its own graph through a distinct `GRAPHIFY_OUT` (for example
-   `GRAPHIFY_OUT=graphify-out-feature`), never the main checkout's `graphify-out`.
+   commits only. A linked worktree gets its own graph in its own `graphify-out/`; use a different
+   `GRAPHIFY_OUT` only with a matching `.gitignore` rule and the same value on every command, and never
+   point it at the main checkout's `graphify-out`.
 6. Docs pass: run `/graphify <repo>` in an agent session when the docs are worth the tokens.
 
 ## Error-Handling Playbook

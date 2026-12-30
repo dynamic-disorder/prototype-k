@@ -140,19 +140,21 @@ linked copy cannot be correct on both machines, so this one stays a real directo
 - **Refresh a repository's graph**: `graphify update .` re-extracts changed code (AST only, no model or
   key); `/graphify . --update` re-extracts changed docs, papers and images semantically; after deleting
   code, `graphify update . --force`; `graphify cluster-only .` re-clusters and regenerates the report;
-  `graphify label --missing-only` names communities a re-cluster created. The shared `post-commit` hook
-  already runs `graphify update .`; after a branch switch, pull, merge or rebase run it by hand, because
-  the shared hook covers commits only.
+  `graphify label --missing-only` fills missing community names with the configured model backend. The
+  shared `post-commit` hook already runs `graphify update .`; after a branch switch, pull, merge or
+  rebase run it by hand, because the shared hook covers commits only.
 - **Git hooks**: `graphify hook install` adds Graphify's own `post-commit`, `post-checkout`,
   `post-merge` and `post-rewrite` hooks plus the `graph.json` merge driver; `graphify hook status` lists
-  them. On this machine `core.hooksPath` is the `.githooks/` checkout outside the repository, which
-  Graphify refuses, so it writes `.git/hooks/` that git does not consult: the shared hook is the refresh
-  path here.
-- **Worktrees**: Graphify's own hooks skip linked worktrees. Give a worktree its own graph with a
-  distinct `GRAPHIFY_OUT` (for example `GRAPHIFY_OUT=graphify-out-feature graphify extract . --code-only`,
-  and the same value for `graphify update .`). Never point a worktree's `GRAPHIFY_OUT` at the main
-  checkout's `graphify-out`: the run re-extracts every file, adds the worktree paths to the shared
-  manifest and re-clusters the communities.
+  them. On this machine `core.hooksPath` points at `~/.agents/githooks`, the shared `.githooks/` checkout.
+  From another repository Graphify refuses that outside path and writes `.git/hooks/`, which git does not
+  consult; in this umbrella checkout the path resolves inside the repository and `hook install` would edit
+  the shared tracked hooks. Do not run it here: the shared `post-commit` hook is the refresh path.
+- **Worktrees**: Graphify's own hooks skip linked worktrees. A worktree gets its own graph in its own
+  `graphify-out/`, and the shared `post-commit` hook refreshes that folder after a commit. A different
+  output folder is optional: set `GRAPHIFY_OUT` to the same name for every command and add that folder
+  to `.gitignore`, and remember the shared hook still checks only `graphify-out/`. Never point a
+  worktree's `GRAPHIFY_OUT` at the main checkout's `graphify-out`: the worktree's files overwrite the
+  main graph and manifest entries, so the main graph can silently show the worktree's code.
 - The portable bundle does not carry it; the receiving machine runs the CLI install.
 
 A machine that cannot see this checkout copies the portable bundle instead:
