@@ -36,6 +36,10 @@ The script exits 2 when the repository is not a git work tree, the CLI is missin
 unknown. When `graphify-out/graph.json` already exists, it reports `already initialized` and exits 0
 without needing the CLI.
 
+Graphify's official source is [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) (PyPI
+package `graphifyy`). Upgrade the tool with `uv tool upgrade graphifyy`, then rerun the matching
+`graphify install --platform ...` so the skill copy matches the CLI.
+
 ## Functional Requirements
 
 Accepted input: `node ~/.agents/scripts/graphify-init.mjs [repo] [--dry-run]`. `repo` defaults to the
@@ -77,7 +81,11 @@ ignore line; community labels stay as `Community N` until the `graphify` skill n
 4. Verify: `graphify-out/graph.json` and `GRAPH_REPORT.md` exist; run the script again and confirm
    `already initialized`; `git status --short` shows only `.graphifyignore` and `.gitignore`.
 5. Refresh: `node ~/.agents/scripts/install-global.mjs` confirms the shared `post-commit` hook. Code
-   changes refresh after a commit; docs need `/graphify --update`.
+   changes refresh after a commit with `graphify update .`; docs need `/graphify . --update`. After a
+   branch switch, pull, merge or rebase run `graphify update .` by hand, because the shared hook covers
+   commits only. A linked worktree gets its own graph in its own `graphify-out/`; use a different
+   `GRAPHIFY_OUT` only with a matching `.gitignore` rule and the same value on every command, and never
+   point it at the main checkout's `graphify-out`.
 6. Docs pass: run `/graphify <repo>` in an agent session when the docs are worth the tokens.
 
 ## Error-Handling Playbook

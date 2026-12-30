@@ -38,6 +38,14 @@ refresh path.
 - **The graph stays ignored.** `graphify-out/` is in `.gitignore`; never commit it.
 - **A second run is a no-op.** `already initialized` is success, not a failure.
 - **Do not run `graphify install` here.** That installs the tool's skill, not a repository.
+- **Refresh is code only.** `graphify update .` re-extracts code; docs, papers and images need
+  `/graphify . --update`. A branch switch, pull, merge or rebase needs `graphify update .` by hand
+  because the shared hook covers commits only. A linked worktree has its own `graphify-out/`; a
+  different `GRAPHIFY_OUT` needs an ignore rule and the same value on every command, and never points at
+  the main checkout's `graphify-out`.
+- **The tool is [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify)**, the PyPI package
+  `graphifyy`; upgrade it with `uv tool upgrade graphifyy` and refresh the skill copy with
+  `graphify install --platform ...`.
 
 ## Tests
 
